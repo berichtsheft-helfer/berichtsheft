@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Berichtsheft</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b4fa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Berichtsheft">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool for a Kfz-Azubi, calm and practical
+   IDEA the printed weekly Ausbildungsnachweis sheet clipped to a workshop clipboard
+   PICTURE the live week sheet itself, topped by a tyre-tread hour gauge
+   COLOUR overall-blue band, white sheet, signal red accent, school days green tint, holidays yellow
+   TYPE Barlow Condensed 700 + Barlow, system fallbacks offline
+   LAYOUT phone first: band, sheet, export and backup cards; laptop: sheet left, cards right */
+/* Farbschemen (data-farbe) und Hell/Dunkel (data-modus) – in den Einstellungen wählbar */
+:root{color-scheme:light dark;--on-akzent:#fff;--vs-rand:#c99a1e}
+:root[data-modus="hell"]{color-scheme:light}
+:root[data-modus="dunkel"]{color-scheme:dark}
+:root,:root[data-farbe="motorsport"]{--bg:light-dark(#f1f1f2,#0d0d0f);--band:light-dark(#1c1c1f,#17171a);--band-mute:#a9a9b0;--spur:#38383d;--sheet:light-dark(#ffffff,#1b1b1f);--ink:light-dark(#18181b,#ececef);--mute:light-dark(#5f5f68,#a0a0aa);--rule:light-dark(#dedee2,#2e2e34);--akzent:#e8352b;--school:light-dark(#eaf4ee,#15251b);--vac:light-dark(#fff4d6,#352c12);--field:light-dark(#f6f6f7,#141417)}
+:root[data-farbe="werkstatt"]{--bg:light-dark(#f2f0ec,#111316);--band:light-dark(#2b2f36,#1e2127);--band-mute:#b9bec7;--spur:#454b55;--sheet:light-dark(#ffffff,#1b1e23);--ink:light-dark(#1d2026,#eceef1);--mute:light-dark(#5d636d,#a3a9b3);--rule:light-dark(#e0ddd6,#2f343c);--akzent:#f07a10;--school:light-dark(#eaf4ee,#15251b);--vac:light-dark(#e6f0fb,#162436);--vs-rand:#6b9bd1;--field:light-dark(#f8f7f4,#15171b)}
+:root[data-farbe="petrol"]{--bg:light-dark(#eef4f5,#0a1619);--band:light-dark(#0f4c5c,#0b3540);--band-mute:#a9cdd5;--spur:#25677a;--sheet:light-dark(#ffffff,#112227);--ink:light-dark(#10262c,#e6f1f3);--mute:light-dark(#4f6a71,#98b4ba);--rule:light-dark(#d3e2e5,#21393f);--akzent:#ffc93c;--on-akzent:#2b2100;--school:light-dark(#e8f5ec,#12271b);--vac:light-dark(#fff4d6,#352c12);--field:light-dark(#f5f9fa,#0d1c20)}
+:root[data-farbe="blau"]{--bg:light-dark(#eef1f6,#0c1424);--band:light-dark(#1b4fa8,#11295a);--band-mute:#cfdcf5;--spur:rgba(255,255,255,.2);--sheet:light-dark(#ffffff,#141e33);--ink:light-dark(#141a24,#e8edf6);--mute:light-dark(#5a6475,#9aa6bb);--rule:light-dark(#d9dfe9,#2a3652);--akzent:#e2352b;--school:light-dark(#e6f2ec,#16302a);--vac:light-dark(#fff3d6,#3a2f12);--field:light-dark(#f6f8fb,#0f1729)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",Barlow,sans-serif;font-weight:700;letter-spacing:-.01em}
+.band{background:var(--band);color:#fff;padding:max(20px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 70px max(4vw,16px,env(safe-area-inset-left))}
+.top{max-width:760px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 20px;align-items:center}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0}
+.wk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wk b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:30px;white-space:nowrap}
+.wk span{color:var(--band-mute);white-space:nowrap}
+.ring{position:relative;display:grid;place-items:center;width:clamp(104px,18vw,140px);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .spur{stroke:var(--spur)}
+.ring .bogen{stroke:var(--akzent);stroke-linecap:round;stroke-dasharray:0 264;transition:stroke-dasharray .5s}
+.ring.voll .bogen{stroke-linecap:butt}
+.ring.ueber .bogen{stroke:#ff9d94}
+.ring .mitte{position:absolute;text-align:center;line-height:1}
+.ring .gross{font-size:clamp(26px,5vw,34px)}
+.ring .klein{font-size:13px;color:var(--band-mute);margin-top:3px}
+button{font:600 15px Barlow,"Segoe UI",Roboto,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffb300;outline-offset:1px}
+.band button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
+main{max-width:1240px;margin:-50px auto 0;padding:0 max(4vw,16px) 32px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.sheet{background:var(--sheet);border-radius:12px;border:1px solid var(--rule);overflow:hidden}
+.sheetHead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:2px solid var(--ink)}
+.sheetHead h2{margin:0;font-size:22px}
+.sheetHead span{color:var(--mute)}
+.day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:14px 18px;border-bottom:1px solid var(--rule)}
+.day.school{background:var(--school)}
+.day.vac{background:var(--vac)}
+.dname{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:30px;line-height:1}
+.ddate{color:var(--mute);font-size:14px}
+.dsum{font-size:20px;margin-top:6px;white-space:nowrap}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+select,input{font:16px Barlow,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:8px}
+select{min-height:40px;padding:0 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:6px;margin-bottom:6px}
+.row input{min-height:42px;padding:0 10px;width:100%}
+.row .h{text-align:right;font-variant-numeric:tabular-nums}
+.x{min-height:42px;padding:0;color:var(--mute)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{min-height:36px;font-size:14px;padding:0 10px}
+.note{color:var(--mute);font-size:14px;margin:4px 0}
+aside{display:grid;gap:16px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:16px}
+.card h3{margin:0 0 6px;font-size:22px}
+.card p{margin:0 0 10px;color:var(--mute);font-size:15px}
+pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:10px;font:14px/1.45 Barlow,"Segoe UI",sans-serif;max-height:260px;overflow:auto;margin:0 0 8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button,.btns label{flex:1 1 auto}
+.btns label{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--rule);border-radius:8px;font-weight:600;font-size:15px;cursor:pointer;background:var(--sheet)}
+.status{font-size:14px;color:var(--mute);margin-top:8px;min-height:1.4em}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) max(24px,env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
+.col{display:grid;gap:16px}
+.dict h3{margin:0 0 4px;font-size:22px}
+.dict textarea{width:100%;min-height:76px;font:16px/1.4 Barlow,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:10px;resize:vertical}
+.dict .meta{margin:8px 0}
+.dict .go{background:var(--akzent);border-color:var(--akzent);color:var(--on-akzent)}
+.dict .status{color:var(--ink)}
+main{max-width:760px;grid-template-columns:minmax(0,1fr)}
+.titel{display:flex;align-items:center;gap:12px}
+#zahnrad{font-size:22px;padding:0 12px;margin-left:auto}
+.dict .denk{background:var(--band);border-color:light-dark(var(--band),var(--akzent));color:#fff}
+.vs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--vac);border:1px dashed var(--vs-rand);border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:14px}
+.vs b{flex:1 1 auto}
+.vs button{min-height:36px;font-size:14px}
+.vs [data-nein]{border-color:var(--akzent)}
+.wocheBlok{margin:0 0 10px}
+.tools .anblok{border-color:var(--akzent)}
+#druck{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  html,body{background:#fff!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
+  body>*:not(#druck){display:none!important}
+  #druck{display:block!important;color:#000;background:#fff;font:10.5pt/1.35 Arial,Helvetica,sans-serif}
+  #druck h1{font-size:15pt;margin:0 0 2mm}
+  #druck .kopf{display:grid;grid-template-columns:1fr 1fr;gap:1mm 8mm;margin-bottom:4mm;font-size:10pt}
+  #druck table{width:100%;border-collapse:collapse}
+  #druck th,#druck td{border:.3mm solid #000;padding:1.4mm 2mm;vertical-align:top;text-align:left}
+  #druck th{background:#eee}
+  #druck td.h{width:16mm;text-align:right;white-space:nowrap}
+  #druck td.tag{width:22mm;font-weight:bold}
+  #druck td.ort{width:32mm}
+  #druck .summe td{font-weight:bold}
+  #druck .unter{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin-top:16mm}
+  #druck .unter div{border-top:.3mm solid #000;padding-top:1.5mm;font-size:9pt}
+}
+#webText{width:100%;min-height:70px;box-sizing:border-box;margin:8px 0}
+#blokWeb p a{color:inherit;font-weight:600}
+.schulsuche input{width:100%;box-sizing:border-box}
+.treffer{margin-top:6px;font-size:13px;color:var(--muted,#777)}
+.treffer button.schule{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px}
+.treffer button.schule small{display:block;font-weight:400;opacity:.75;font-size:12px}
+.gewaehlt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:light-dark(#e6f4ec,#173d28);color:light-dark(#1d5a36,#bfe8cf);margin-bottom:8px}
+.blokok{margin:0 0 6px;color:light-dark(#1d7a46,#6fd39b);font-weight:600}
+dialog{border:0;padding:0;width:100%;max-width:640px;max-height:100%;height:100%;margin:0 auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dkopf{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;background:var(--band);color:#fff;padding:max(14px,env(safe-area-inset-top)) 16px 14px}
+.dkopf h2{margin:0;font-size:26px;flex:1}
+.dkopf button{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff}
+.dinhalt{display:grid;gap:14px;padding:16px 16px 40px}
+[hidden]{display:none!important}
+.st{display:grid;gap:6px}
+.st label{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;font-weight:600}
+.st select{width:100%}
+.schalter{display:flex;gap:10px;align-items:center;font-weight:600;margin:6px 0 10px}
+.schalter input{width:22px;height:22px}
+.ok{color:#1d7a46;font-weight:600}
+@media(max-width:600px){.wk{margin-top:8px}.day{grid-template-columns:minmax(0,1fr);gap:6px}.dhead{display:flex;gap:10px;align-items:baseline}.dsum{margin:0 0 0 auto}.row{grid-template-columns:minmax(0,1fr) 78px 44px;padding-bottom:6px;border-bottom:1px dotted var(--rule)}.row input:first-child{grid-column:1/-1}.row .h{grid-column:2}.row .x{grid-column:3}}
+@media(prefers-reduced-motion:reduce){.ring .bogen{transition:none}}
+</style>
+<script>/* Farbe sofort setzen, damit nichts aufblitzt */
+try{const e=JSON.parse(localStorage.getItem("bh-einst")||"{}");document.documentElement.dataset.farbe=e.farbe||"motorsport";document.documentElement.dataset.modus=e.modus||"auto"}catch(x){}
+</script>
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <div>
+      <div class="titel"><h1>Berichtsheft</h1><button id="zahnrad" aria-label="Einstellungen">⚙</button></div>
+      <div class="wk">
+        <button id="prev" aria-label="Woche zurück">‹</button>
+        <b id="kw">KW</b>
+        <button id="next" aria-label="Woche vor">›</button>
+        <span id="range"></span>
+        <button id="today">Heute</button>
+      </div>
+    </div>
+    <div class="ring" id="ring" role="img" aria-label="Stunden der Woche">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="spur" cx="50" cy="50" r="42"/><circle class="bogen" id="bogen" cx="50" cy="50" r="42"/></svg>
+      <div class="mitte"><div class="num gross" id="total">0</div><div class="klein">von 40 h</div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+  <section class="card dict" aria-label="Tag eintragen">
+    <h3>Was hast du gemacht?</h3>
+    <p>Einfach sagen oder tippen – zum Sprechen auf der Tastatur das 🎤 antippen.</p>
+    <textarea id="dictText" placeholder="heute zwei Inspektionen und Räder gewechselt"></textarea>
+    <div class="meta">
+      <select id="dictDay" aria-label="Tag"></select>
+    </div>
+    <div class="btns">
+      <button id="dictGo" class="go">Eintragen</button>
+      <button id="dictAdd">Zum Tag dazu</button>
+    </div>
+    <div class="btns" style="margin-top:8px">
+      <button id="denken" class="denk">✨ Vorschläge für leere Tage</button>
+      <button id="undo">↶ Rückgängig</button>
+    </div>
+    <div class="status" id="dictStatus" aria-live="polite"></div>
+  </section>
+  <section class="card" id="blokWeb" aria-label="BLok" hidden>
+    <h3>BLok</h3>
+    <p>Woche kopieren, BLok in Safari öffnen und dort das Lesezeichen „Berichtsheft-Helfer“ tippen. <a href="iphone.html">So richtest du das ein</a></p>
+    <div class="btns">
+      <button id="webKopieren" class="go">📋 Woche für BLok kopieren</button>
+      <button id="webEinfuegen">📥 Aus BLok einfügen</button>
+    </div>
+    <div id="webFeld" hidden>
+      <textarea id="webText" placeholder="Hier lange tippen → Einsetzen"></textarea>
+      <div class="btns"><button id="webUebernehmen" class="go">Übernehmen</button><button id="webAbbr">Abbrechen</button></div>
+    </div>
+    <div class="status" id="webStatus" aria-live="polite"></div>
+  </section>
+  <section class="sheet" aria-label="Wochenblatt">
+    <div class="sheetHead"><h2 id="sheetTitle">Ausbildungsnachweis</h2><span id="saveState">Auf diesem Gerät gespeichert</span></div>
+    <div class="btns wocheBlok"><button id="wocheAnBlok" class="go">⇪ Woche an BLok schicken</button></div>
+    <div id="days"></div>
+  </section>
+  </div>
+</main>
+<p class="foot">Deine Einträge bleiben auf diesem Handy. Vorschläge sind gelb markiert – bitte prüfen.</p>
+
+<dialog id="willkommen" aria-label="Willkommen">
+  <div class="dkopf"><h2>Willkommen!</h2><button id="willkZu">Überspringen</button></div>
+  <div class="dinhalt">
+    <div class="card">
+      <h3>Was lernst du?</h3>
+      <select id="wBeruf" style="width:100%"></select>
+      <select id="wJahr" style="width:100%;margin-top:8px"></select>
+    </div>
+    <div class="card">
+      <h3>Welche Berufsschule hast du?</h3>
+      <p>Damit die App deine Schulthemen aus Untis holen kann. Tippe den Namen oder die Stadt deiner Schule. Du kannst das später unter ⚙ ändern.</p>
+      <div id="willkSuche"></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="einst" aria-label="Einstellungen">
+  <div class="dkopf"><h2>Einstellungen</h2><button id="einstZu">Fertig</button></div>
+  <div class="dinhalt">
+    <div class="card">
+      <h3>Aussehen</h3>
+      <div class="st">
+        <label>Farben<select id="eFarbe">
+          <option value="motorsport">Motorsport – graphit und rot</option>
+          <option value="werkstatt">Werkstatt – anthrazit und orange</option>
+          <option value="petrol">Petrol – petrol und gelb</option>
+          <option value="blau">Klassisch – blau und rot</option>
+        </select></label>
+        <label>Hell / Dunkel<select id="eModus">
+          <option value="auto">Wie das Handy</option>
+          <option value="hell">Immer hell</option>
+          <option value="dunkel">Immer dunkel</option>
+        </select></label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Deine Schule (WebUntis)</h3>
+      <p>Holt die Fächer und Themen („Lehrstoff“) deiner Schultage aus Untis.</p>
+      <div id="schulWahl"></div>
+      <label class="schalter"><input type="checkbox" id="eUntis"> Bei Vorschlägen Schulthemen automatisch holen</label>
+      <div class="btns" id="untisKnoepfe">
+        <button id="untisLogin">Bei Untis anmelden</button>
+        <button id="untisHolen" class="go" style="background:var(--band);border-color:var(--band);color:#fff">Themen dieser Woche holen</button>
+      </div>
+      <div class="status" id="untisStatus"></div>
+    </div>
+    <div class="card">
+      <h3>Dein Beruf</h3>
+      <p>Die Vorschläge passen dann zu deinem Beruf.</p>
+      <select id="eBeruf" style="width:100%"></select>
+      <label style="display:block;margin-top:10px">Dein Name (nur für den Ausdruck)
+        <input id="eName" type="text" autocomplete="name" style="width:100%;box-sizing:border-box;margin-top:4px"></label>
+      <label style="display:block;margin-top:8px">Ausbildungsbetrieb (nur für den Ausdruck)
+        <input id="eBetrieb" type="text" autocomplete="organization" style="width:100%;box-sizing:border-box;margin-top:4px"></label>
+    </div>
+    <div class="card">
+      <h3>Ausbildungsjahr</h3>
+      <p>Die Vorschläge passen zu deinem Lehrjahr. Arbeiten aus früheren Jahren kommen auch noch vor, aber seltener.</p>
+      <select id="eJahr" style="width:100%"></select>
+    </div>
+    <div class="card">
+      <h3>Schultage</h3>
+      <p>Wird für die Vorschläge benutzt. Halber Tag = 4 h Schule, ganzer Tag = 6 h.</p>
+      <div class="st" id="eSchule"></div>
+    </div>
+    <div class="card" id="saisonKarte">
+      <h3>Räder-Saison</h3>
+      <p>In der Saison schlägt die App vor allem Räderwechsel vor.</p>
+      <select id="eSaison" style="width:100%">
+        <option value="auto">Automatisch (März/April und Oktober/November)</option>
+        <option value="an">Immer Räder-Saison</option>
+        <option value="aus">Keine Räder-Saison</option>
+      </select>
+    </div>
+    <div class="card">
+      <h3>Text der Woche</h3>
+      <pre id="out"></pre>
+      <div class="btns">
+        <button id="drucken" class="go">🖨 Drucken / PDF</button>
+        <button id="copy">Text kopieren</button>
+        <button id="dl">Als Datei</button>
+      </div>
+      <div class="status" id="outStatus"></div>
+    </div>
+    <div class="card" id="spendenKarte" hidden>
+      <h3>App unterstützen</h3>
+      <p>Die App ist kostenlos. Wenn sie dir Zeit spart, kannst du mir einen Kaffee spendieren.</p>
+      <div class="btns"><button id="spenden" class="go">☕ Kaffee spendieren</button></div>
+    </div>
+    <div class="card">
+      <h3>Sicherung</h3>
+      <p>Alles liegt nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p>
+      <div class="btns">
+        <button id="backup">Sicherung speichern</button>
+        <label for="restore">Sicherung laden</label>
+      </div>
+      <input type="file" id="restore" accept=".json,application/json" hidden>
+      <div class="status" id="bkStatus"></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+{
+const DAYS=[["mo","Mo"],["di","Di"],["mi","Mi"],["do","Do"],["fr","Fr"]];
+const ORTE=["Ausbildungsbetrieb","Berufsschule","Überbetrieblich"];
+const STATUS=["Anwesend","Urlaub","Arbeitsunfähig","Abwesend","Feiertag","Sonderurlaub"];
+const PRESETS={
+  "Räder-Tag":[["Rädervorbereitung","2:00"],["Räderwechsel","4:00"],["Räder eingelagert","2:00"]],
+  "Schultag":[["Wirtschaftslehre: ","2:00"],["Technologie: ","2:00"],["Lernfeld 3: ","2:00"]],
+  "Werkstatt":[["Inspektion","2:00"],["Ölwechsel + Ölfilter","1:30"],["Bremsen","2:00"],["Aufräumen","2:30"]]
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
+function isoWeek(mon){const t=new Date(mon);t.setDate(t.getDate()+3);const y=t.getFullYear();return [y,1+Math.round((mondayOf(t)-mondayOf(new Date(y,0,4)))/6048e5)]}
+const fmtD=d=>pad(d.getDate())+"."+pad(d.getMonth()+1)+".";
+function parseH(s){s=String(s||"").trim().toLowerCase();let m=s.match(/^(\d+)\s*h?\s*[:h]\s*(\d{1,2})\s*(min)?$/);if(m)return +m[1]*60+ +m[2];m=s.match(/^(\d+(?:[.,]\d+)?)\s*h?$/);if(m)return Math.round(parseFloat(m[1].replace(",","."))*60);return 0}
+const fmtH=m=>Math.floor(m/60)+":"+pad(m%60);
+const fmtLong=m=>Math.floor(m/60)+"h:"+pad(m%60)+"min";
+const keyOf=m=>{const [y,w]=isoWeek(m);return y+"-"+pad(w)};
+function blank(){const o={};DAYS.forEach(([k])=>o[k]={ort:k==="mi"?"Berufsschule":"Ausbildungsbetrieb",status:"Anwesend",rows:[["","0:00"]]});return o}
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("bh-"+k)||"null");localStorage.setItem("bh-"+k,JSON.stringify(v));return true}catch(e){return null}}
+
+let mon=mondayOf(new Date()),week=null,history=[],neinTag=null;
+function load(){week=store(keyOf(mon))||blank();history=[];neinTag=null;render()}
+function save(){const ok=store(keyOf(mon),week);$("saveState").textContent=ok?"Auf diesem Gerät gespeichert":"Speichern nicht möglich (privater Modus?)"}
+function change(fn){history.push(JSON.stringify(week));if(history.length>30)history.shift();fn();save();render()}
+function dayMin(d){return d.status==="Anwesend"?d.rows.reduce((a,r)=>a+parseH(r[1]),0):(d.status==="Abwesend"?0:480)}
+function render(){
+  const [y,w]=isoWeek(mon);const end=new Date(mon);end.setDate(end.getDate()+6);
+  $("kw").textContent="KW "+w;$("range").textContent=fmtD(mon)+" – "+fmtD(end)+y;
+  $("sheetTitle").textContent="Ausbildungsnachweis "+w+". Woche";
+  $("days").innerHTML=DAYS.map(([k,n],i)=>{const d=week[k];const dt=new Date(mon);dt.setDate(dt.getDate()+i);
+    const cls=d.status!=="Anwesend"?"vac":(d.ort==="Berufsschule"?"school":"");
+    const rows=d.status!=="Anwesend"?`<p class="note">${esc(d.status)}: BLok rechnet ${d.status==="Abwesend"?"0":"8"} h.</p>`:d.rows.map((r,j)=>`<div class="row"><input id="t-${k}-${j}" data-k="${k}" data-j="${j}" data-f="0" value="${esc(r[0])}" placeholder="Tätigkeit" aria-label="${n} Tätigkeit ${j+1}"><input class="h" id="h-${k}-${j}" data-k="${k}" data-j="${j}" data-f="1" value="${esc(r[1])}" inputmode="decimal" aria-label="${n} Stunden ${j+1}"><button class="x" data-del="${k}:${j}" aria-label="Zeile löschen">✕</button></div>`).join("");
+    return `<div class="day ${cls}"><div class="dhead"><div class="dname">${n}</div><div class="ddate">${fmtD(dt)}</div><div class="dsum num">${fmtH(dayMin(d))} h</div></div><div>
+      ${d.vorschlag?(neinTag===k
+        ?`<div class="vs"><b>Was soll mit ${n} passieren?</b><button data-neu="${k}">✨ Neuer Vorschlag</button><button data-selbst="${k}">✍ Selbst schreiben</button><button data-zurueck="${k}" aria-label="Abbrechen">✕</button></div>`
+        :`<div class="vs"><b>✨ Vorschlag – bitte prüfen</b><button data-passt="${k}">Passt ✓</button><button data-nein="${k}">Passt nicht ✗</button></div>`):(d.ausBlok?`<p class="note blokok">✓ aus BLok</p>`:"")}
+      <div class="meta"><select id="o-${k}" data-k="${k}" data-s="ort" aria-label="${n} Ort">${ORTE.map(o=>`<option${o===d.ort?" selected":""}>${o}</option>`).join("")}</select>
+      <select id="s-${k}" data-k="${k}" data-s="status" aria-label="${n} Status">${STATUS.map(o=>`<option${o===d.status?" selected":""}>${o}</option>`).join("")}</select></div>
+      ${rows}
+      ${d.status==="Anwesend"?`<div class="tools"><button data-add="${k}">+ Zeile</button><button data-denk="${k}">✨ Vorschlag</button>${i>0?`<button data-copy="${k}">wie ${DAYS[i-1][1]}</button>`:""}${d.rows.some(r=>r[0].trim())&&!d.vorschlag?`<button data-anblok="${k}" class="anblok">⇪ In BLok ändern</button>`:""}</div>`:`<div class="tools"><button data-anblok="${k}" class="anblok">⇪ In BLok ändern</button></div>`}
+    </div></div>`}).join("");
+  totals();
+}
+function totals(){
+  const t=DAYS.reduce((a,[k])=>a+dayMin(week[k]),0);
+  $("total").textContent=(t%60?fmtH(t):String(t/60))+(t===2400?" ✓":"");
+  $("bogen").style.strokeDasharray=(Math.min(1,t/2400)*263.9).toFixed(1)+" 264";
+  $("ring").classList.toggle("ueber",t>2400);$("ring").classList.toggle("voll",t>=2400);
+  $("ring").setAttribute("aria-label",fmtH(t)+" von 40 Stunden");
+  document.querySelectorAll(".dsum").forEach((el,i)=>el.textContent=fmtH(dayMin(week[DAYS[i][0]]))+" h");
+  $("out").textContent=exportText();
+}
+function exportText(){
+  const [y,w]=isoWeek(mon);let s="KW "+w+"/"+y+"\n";
+  DAYS.forEach(([k,n],i)=>{const d=week[k];const dt=new Date(mon);dt.setDate(dt.getDate()+i);
+    s+="\n"+n+" "+fmtD(dt)+" – "+d.ort+", "+d.status+"\n";
+    if(d.status==="Anwesend")d.rows.filter(r=>r[0].trim()).forEach(r=>s+="  "+r[0].trim()+" – "+fmtLong(parseH(r[1]))+"\n")});
+  return s+"\nGesamt: "+fmtLong(DAYS.reduce((a,[k])=>a+dayMin(week[k]),0));
+}
+function download(name,text,type){
+  if(window.BerichtsheftApp&&window.BerichtsheftApp.speichern){const wo=window.BerichtsheftApp.speichern(name,text,type);if(wo)return wo}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+
+$("days").addEventListener("input",e=>{const t=e.target;if(t.dataset.f===undefined)return;if(!t._h){history.push(JSON.stringify(week));t._h=1}
+  week[t.dataset.k].rows[+t.dataset.j][+t.dataset.f]=t.value;totals();save()});
+$("days").addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.f==="1"){t.value=fmtH(parseH(t.value));week[t.dataset.k].rows[+t.dataset.j][1]=t.value;totals();save()}
+  if(t.dataset.s)change(()=>{week[t.dataset.k][t.dataset.s]=t.value})});
+$("days").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.add){const k=b.dataset.add;change(()=>week[k].rows.push(["","0:00"]));const el=$("t-"+k+"-"+(week[k].rows.length-1));if(el)el.focus()}
+  if(b.dataset.del){const [k,j]=b.dataset.del.split(":");change(()=>{week[k].rows.splice(+j,1);if(!week[k].rows.length)week[k].rows.push(["","0:00"])})}
+  if(b.dataset.anblok){anBlokSchicken([b.dataset.anblok]);return}
+  if(b.dataset.denk){const k=b.dataset.denk;const i=DAYS.findIndex(d=>d[0]===k);change(()=>tagAusdenken(k,tagDatum(i)));$("dictStatus").textContent=DAYS[i][1]+": neuer Vorschlag – nochmal tippen für einen anderen."}
+  if(b.dataset.passt){neinTag=null;change(()=>{week[b.dataset.passt].vorschlag=false})}
+  if(b.dataset.nein){neinTag=b.dataset.nein;render()}
+  if(b.dataset.zurueck){neinTag=null;render()}
+  if(b.dataset.neu){const k=b.dataset.neu,i=DAYS.findIndex(d=>d[0]===k);neinTag=null;change(()=>tagAusdenken(k,tagDatum(i)));
+    $("dictStatus").textContent=DAYS[i][1]+": neuer Vorschlag. Passt er? Dann „Passt ✓“."}
+  if(b.dataset.selbst){const k=b.dataset.selbst,i=DAYS.findIndex(d=>d[0]===k);neinTag=null;
+    change(()=>{week[k].rows=[["","0:00"]];week[k].vorschlag=false});
+    $("dictDay").value=k;$("dictStatus").textContent=DAYS[i][1]+" ist jetzt leer. Schreib oder sag hier oben, was du gemacht hast, dann „Eintragen“.";
+    $("dictText").scrollIntoView({block:"center",behavior:"smooth"});$("dictText").focus()}
+  if(b.dataset.copy){const k=b.dataset.copy;const i=DAYS.findIndex(d=>d[0]===k);change(()=>{week[k]=JSON.parse(JSON.stringify(week[DAYS[i-1][0]]))})}});
+$("prev").onclick=()=>{mon.setDate(mon.getDate()-7);load()};
+$("next").onclick=()=>{mon.setDate(mon.getDate()+7);load()};
+$("today").onclick=()=>{mon=mondayOf(new Date());load()};
+$("undo").onclick=()=>{if(!history.length){$("dictStatus").textContent="Nichts zum Rückgängigmachen.";return}week=JSON.parse(history.pop());save();render();$("dictStatus").textContent="Letzte Änderung zurückgenommen."};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(exportText());$("outStatus").textContent="Kopiert."}catch(e){const r=document.createRange();r.selectNodeContents($("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("outStatus").textContent="Text markiert, jetzt kopieren."}};
+function druckBlatt(){
+  let z=$("druck");if(!z){z=document.createElement("div");z.id="druck";document.body.append(z)}
+  const [y,w]=isoWeek(mon),bis=new Date(mon);bis.setDate(bis.getDate()+4);
+  const datum=d=>pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear();
+  let gesamt=0,zeilen="";
+  DAYS.forEach(([k,n],i)=>{const d=week[k],dt=tagDatum(i);
+    const rows=d.status==="Anwesend"?d.rows.filter(r=>r[0].trim()):[];
+    const min=rows.reduce((a,r)=>a+parseH(r[1]),0);gesamt+=min;
+    const inhalt=d.status!=="Anwesend"?esc(d.status):rows.length?rows.map(r=>esc(r[0].trim())).join("<br>"):"–";
+    const std=d.status!=="Anwesend"?"":rows.map(r=>esc(fmtH(parseH(r[1])))).join("<br>");
+    zeilen+=`<tr><td class="tag">${n} ${pad(dt.getDate())}.${pad(dt.getMonth()+1)}.</td><td class="ort">${esc(d.ort)}</td><td>${inhalt}</td><td class="h">${std}</td></tr>`});
+  z.innerHTML=`<h1>Ausbildungsnachweis – KW ${w}/${y}</h1>
+    <div class="kopf"><div>Name: ${esc(einst.name||"")}</div><div>Woche: ${datum(mon)} – ${datum(bis)}</div>
+    <div>Beruf: ${esc(beruf().name)}</div><div>Ausbildungsjahr: ${+einst.lehrjahr||1}</div>
+    <div>Betrieb: ${esc(einst.betrieb||"")}</div><div></div></div>
+    <table><thead><tr><th>Tag</th><th>Ort</th><th>Tätigkeiten</th><th>Std.</th></tr></thead><tbody>${zeilen}
+    <tr class="summe"><td colspan="3">Summe der Woche</td><td class="h">${esc(fmtH(gesamt))}</td></tr></tbody></table>
+    <div class="unter"><div>Datum, Unterschrift Auszubildende/r</div><div>Datum, Unterschrift Ausbilder/in</div></div>`;
+}
+$("drucken").onclick=()=>{
+  druckBlatt();$("einst").close();
+  const [y,w]=isoWeek(mon);
+  if(NATIV&&window.BerichtsheftApp.drucken){window.BerichtsheftApp.drucken("Berichtsheft_KW"+pad(w)+"_"+y);return}
+  setTimeout(()=>window.print(),100);
+};
+/* Spenden: hier deinen eigenen Link eintragen (z. B. https://ko-fi.com/… oder https://paypal.me/…). Leer = Karte bleibt versteckt. */
+const SPENDEN_LINK="";
+if(/^https:\/\//.test(SPENDEN_LINK))$("spendenKarte").hidden=false;
+$("spenden").onclick=()=>{if(NATIV&&window.BerichtsheftApp.linkOeffnen)window.BerichtsheftApp.linkOeffnen(SPENDEN_LINK);else window.open(SPENDEN_LINK,"_blank","noopener")};
+$("eName").oninput=e=>{einst.name=e.target.value.trim();einstSpeichern()};
+$("eBetrieb").oninput=e=>{einst.betrieb=e.target.value.trim();einstSpeichern()};
+$("dl").onclick=()=>{const [y,w]=isoWeek(mon);download("Berichtsheft_KW"+pad(w)+"_"+y+".txt",exportText(),"text/plain");$("outStatus").textContent="Datei gespeichert."};
+$("backup").onclick=()=>{const all={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^bh-\d{4}-\d{2}$/.test(k))all[k.slice(3)]=JSON.parse(localStorage.getItem(k))}}catch(e){}
+  const d=new Date();const wo=download("Berichtsheft_Sicherung_"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",JSON.stringify({app:"berichtsheft",v:1,weeks:all,einst}),"application/json");$("bkStatus").textContent=Object.keys(all).length+" Wochen gesichert"+(wo?" in "+wo:"")+"."};
+$("restore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||j.app!=="berichtsheft"||!j.weeks)throw 0;let n=0;
+  Object.entries(j.weeks).forEach(([k,v])=>{if(/^\d{4}-\d{2}$/.test(k)&&v&&v.mo){store(k,v);n++}});if(j.einst&&j.einst.schule){einst=j.einst;store("einst",einst)}load();$("bkStatus").textContent=n+" Wochen geladen."}catch(err){$("bkStatus").textContent="Das ist keine gültige Sicherung."}e.target.value=""};
+
+/* ---------- Tag diktieren: derselbe Zerleger wie bei Jarvis (berichtsheft.py) ---------- */
+const B="(?<![\\p{L}\\d])",E="(?![\\p{L}\\d])",L="\\p{L}*";
+const WT=["montag","dienstag","mittwoch","donnerstag","freitag","samstag","sonntag"];
+const STD=[[/inspektion/iu,2],[/getriebe.?öl/iu,1],[/ölwechsel|öl gewechselt/iu,1],[/aufgeräumt|aufräumen/iu,1],[/großputz/iu,3]];
+const SCHOEN=[[/^räder gewechselt$/iu,"Räderwechsel"],[/^reifen gewechselt$/iu,"Reifenwechsel"],[/^öl gewechselt$/iu,"Ölwechsel"],[/^aufgeräumt$/iu,"Aufräumen"],[/^räder vorbereitet$/iu,"Rädervorbereitung"]];
+const ZW={"ein":1,"eine":1,"einen":1,"zwei":2,"drei":3,"vier":4,"fünf":5,"sechs":6,"sieben":7,"acht":8,"halbe":.5,"eine halbe":.5,"anderthalb":1.5};
+const ZAHL="(\\d+(?:[.,]\\d+)?|eine halbe|anderthalb|halbe|einen|eine|ein|zwei|drei|vier|fünf|sechs|sieben|acht)";
+const FUELL=new RegExp("^(?:heute|gestern|vorgestern|(?:am |für |fürs )?(?:"+WT.join("|")+")|für|morgens|mittags|nachmittags|danach|dann|noch|außerdem|auch|zuerst|ich|habe|hab|hatte|haben|wir|bin|war|wurde|und|mit|den|die|das|der|dem|dazu|ganz|viel|mal)\\s+","iu");
+const SCHULTAG=6;
+const zahlW=w=>{w=w.toLowerCase();return w in ZW?ZW[w]:parseFloat(w.replace(",","."))};
+const runde=h=>Math.max(.5,Math.round(h*2)/2);
+const summe=z=>z.reduce((a,r)=>a+r[1],0);
+
+function ausgleichen(zeilen,ziel,fest){
+  fest=fest||[];zeilen=zeilen.map(([n,h])=>[n,runde(h)]);let diff=ziel-summe(zeilen);
+  let kand=zeilen.map((z,i)=>i).filter(i=>!fest.includes(i)&&zeilen[i][0]!=="Berufsschule");
+  if(!kand.length)kand=zeilen.map((z,i)=>i).filter(i=>zeilen[i][0]!=="Berufsschule");
+  while(Math.abs(diff)>=.5&&kand.length){
+    const i=kand.reduce((a,b)=>zeilen[b][1]>zeilen[a][1]?b:a);
+    const neu=Math.max(.5,zeilen[i][1]+diff);diff-=neu-zeilen[i][1];zeilen[i][1]=neu;kand=kand.filter(k=>k!==i)}
+  return zeilen;
+}
+/* Ein Punkt = ein anderes Auto: jeder Satz wird eine eigene Zeile, die Arbeiten darin bleiben zusammen */
+const verbinden=n=>n.length<2?n[0]:n.slice(0,-1).join(", ")+" und "+n[n.length-1];
+function zerlege(text,ziel){
+  ziel=ziel||8;
+  const saetze=text.split(/[.!?;]+(?=\s|$)/).map(s=>s.trim()).filter(s=>s.replace(/[^\p{L}]/gu,"").length>=3);
+  if(saetze.length<2){const r=teileAus(text,ziel);return verteilen(r.zeilen,r.schule,ziel)}
+  let schule=0;const zeilen=[];
+  for(const satz of saetze){
+    const r=teileAus(satz,ziel);schule=Math.max(schule,r.schule);if(!r.zeilen.length)continue;
+    const namen=[],std={};let alleMitZeit=true,fest=false;
+    for(const [n,h,f] of r.zeilen){if(!namen.includes(n))namen.push(n);if(h===null)alleMitZeit=false;else std[n]=(std[n]||0)+h;if(f&&r.zeilen.length===1)fest=true}
+    // "Inspektion" zweimal im selben Satz -> "2x Inspektion"
+    const anz={};r.zeilen.forEach(([n])=>anz[n]=(anz[n]||0)+1);
+    const titel=verbinden(namen.map(n=>(anz[n]>1?anz[n]+"x ":"")+n));
+    const expl=r.zeilen.some(z=>z[2]&&z[3]);
+    zeilen.push([titel,alleMitZeit?Object.values(std).reduce((a,b)=>a+b,0):null,fest||expl]);
+  }
+  return verteilen(zeilen,schule,ziel);
+}
+function teileAus(text,ziel){
+  text=text.replace(/[.!?;]/g,"");let zeilen=[],schule=0;
+  const halbTest=new RegExp("halb"+L+"\\s*(?:tag"+L+"\\s*)?(?:berufs)?schule|schule\\s+(?:nur\\s+)?(?:einen\\s+)?halb","iu");
+  if(halbTest.test(text)){schule=ziel/2;
+    text=text.replace(new RegExp("[^,]*?halb"+L+"\\s*(?:tag"+L+"\\s*)?(?:berufs)?schule|[^,]*?schule\\s+(?:nur\\s+)?(?:einen\\s+)?halb"+L+"\\s*(?:tag"+L+")?","giu"),",")}
+  const teile=text.split(new RegExp(",|"+B+"(?<!-\\s)und"+E+"|"+B+"(?:dann|danach|sowie|plus)"+E,"iu"));
+  for(let teil of teile){
+    teil=(teil||"").replace(/\s+/g," ").trim();
+    const rest=new RegExp(B+"(?:den |der )?rest"+E,"iu").test(teil);
+    teil=teil.replace(new RegExp(B+"(?:den |der )?rest(?: des tages)?"+E+"\\s*","giu"),"").trim();
+    let alt=null;while(alt!==teil){alt=teil;teil=teil.replace(FUELL,"").trim()}
+    teil=teil.replace(/\s+(gemacht|erledigt|durchgeführt|gehabt)$/iu,"").trim();
+    let stunden=null;
+    const m=teil.match(new RegExp(B+ZAHL+"\\s*(?:stunden?|std|h)"+E+"(?:\\s+lang)?","iu"));
+    if(m){stunden=zahlW(m[1]);teil=(teil.slice(0,m.index)+teil.slice(m.index+m[0].length)).trim();teil=teil.replace(/^(lang|für)\s+|\s+(lang|für)$/iu,"").trim()}
+    let anzahl=1;const a=teil.match(/^(\d|zwei|drei|vier|fünf|ein|eine|einen)\s+(.+)$/iu);
+    if(a){anzahl=Math.round(zahlW(a[1]));teil=a[2];if(anzahl>1)teil=teil.replace(/ionen(?![\p{L}])/giu,"ion")}
+    if(teil.length<3)continue;
+    if(/^(in der )?(berufs)?schule$/iu.test(teil)){schule=schule||SCHULTAG;continue}
+    for(const [mu,sc] of SCHOEN)if(mu.test(teil))teil=sc;
+    teil=teil.charAt(0).toUpperCase()+teil.slice(1);
+    const eigene=stunden!==null;
+    if(stunden===null&&!rest){const s=STD.find(([mu])=>mu.test(teil));if(s)stunden=s[1]}
+    for(let i=0;i<Math.min(anzahl,6);i++)zeilen.push([teil,stunden,stunden!==null,eigene]);
+  }
+  return {zeilen,schule};
+}
+function verteilen(zeilen,schule,ziel){
+  if(schule&&!zeilen.length)return [["Berufsschule",schule]];
+  const offen=zeilen.filter(z=>z[1]===null);
+  const frei=ziel-schule-zeilen.filter(z=>z[1]!==null).reduce((s,z)=>s+z[1],0);
+  offen.forEach((z,i)=>{z[1]=i<offen.length-1?runde(frei/offen.length):runde(frei-offen.slice(0,-1).reduce((s,o)=>s+o[1],0))});
+  const erg=(schule?[["Berufsschule",schule]]:[]).concat(zeilen.map(z=>[z[0],z[1]]));
+  const fest=[];zeilen.forEach((z,i)=>{if(z[2])fest.push(i+(schule?1:0))});
+  return ausgleichen(erg,ziel,fest);
+}
+function tagAusText(t,heute){
+  t=t.toLowerCase();const d=new Date(heute.getFullYear(),heute.getMonth(),heute.getDate());
+  if(new RegExp(B+"vorgestern"+E,"u").test(t)){d.setDate(d.getDate()-2);return d}
+  if(new RegExp(B+"gestern"+E,"u").test(t)){d.setDate(d.getDate()-1);return d}
+  if(new RegExp(B+"heute"+E,"u").test(t))return d;
+  return null;
+}
+function wochentagAusText(t){  // "am Freitag" = Freitag der Woche, die gerade angezeigt wird
+  const m=t.toLowerCase().match(new RegExp(B+"("+WT.slice(0,5).join("|")+")"+E,"u"));
+  return m?DAYS[WT.indexOf(m[1])][0]:null;
+}
+const minText=h=>fmtH(Math.round(h*60));
+function fillDaySelect(){
+  const heute=new Date(),wt=(heute.getDay()+6)%7,istDieseWoche=+mondayOf(heute)===+mon;
+  const cur=$("dictDay").value;
+  $("dictDay").innerHTML=DAYS.map(([k,n],i)=>{const dt=new Date(mon);dt.setDate(dt.getDate()+i);
+    return `<option value="${k}">${n} ${fmtD(dt)}${istDieseWoche&&i===wt?" (heute)":""}</option>`}).join("");
+  $("dictDay").value=cur&&DAYS.some(d=>d[0]===cur)?cur:(istDieseWoche?DAYS[Math.min(wt,4)][0]:"mo");
+}
+function diktieren(dazu){
+  const text=$("dictText").value.trim();
+  if(text.length<3){$("dictStatus").textContent="Schreib oder sag erst, was du gemacht hast.";$("dictText").focus();return}
+  const datum=tagAusText(text,new Date());
+  const wtag=wochentagAusText(text);
+  if(wtag)$("dictDay").value=wtag;
+  else if(datum&&datum.getDay()%6!==0){if(+mondayOf(datum)!==+mon){mon=mondayOf(datum);load()}$("dictDay").value=DAYS[(datum.getDay()+6)%7][0]}
+  const k=$("dictDay").value,n=DAYS.find(d=>d[0]===k)[1];
+  const eigeneZeiten=/stunde|\bstd\b|\d\s*h\b/iu.test(text);
+  let zeilen;
+  const alt=week[k].rows.filter(r=>r[0].trim()).map(r=>[r[0].trim(),parseH(r[1])/60]);
+  if(dazu&&alt.length){const neu=zerlege(text,2);zeilen=ausgleichen(alt.concat(neu),8,neu.map((z,i)=>alt.length+i))}
+  else zeilen=zerlege(text,8);
+  if(!zeilen.length){$("dictStatus").textContent="Das habe ich nicht verstanden. Versuch es mit: zwei Inspektionen und Räder gewechselt.";return}
+  const nurSchule=zeilen.every(z=>/^(berufs)?schule/iu.test(z[0]));
+  change(()=>{week[k].rows=zeilen.map(([t,h])=>[t,minText(h)]);week[k].status="Anwesend";week[k].ort=nurSchule?"Berufsschule":"Ausbildungsbetrieb";week[k].vorschlag=false;week[k].ausBlok=false});
+  $("dictStatus").textContent=n+": "+zeilen.map(([t,h])=>t+" "+minText(h)).join(" · ")+(eigeneZeiten?"":" – zusammen "+minText(summe(zeilen))+" h");
+  $("dictText").value="";
+}
+function blokDaten(w,m){
+  w=w||week;m=m||mon;
+  const tage={};DAYS.forEach(([k])=>{const d=w[k];tage[k]={ort:d.ort,status:d.status,vorschlag:!!(d.vorschlag&&d.status==="Anwesend"),zeilen:d.rows.filter(r=>r[0].trim()&&parseH(r[1])>0).map(r=>[r[0].trim(),fmtH(parseH(r[1]))])}});
+  return {app:"berichtsheft",von:fmtD(m)+m.getFullYear(),tage};
+}
+/* Für die Android-App: Woche ab "07.12.2026" (so steht es in BLok) */
+window.blokDatenFuer=function(von){
+  const t=String(von).match(/^(\d\d)\.(\d\d)\.(\d{4})$/);if(!t)return null;
+  const m=mondayOf(new Date(+t[3],+t[2]-1,+t[1]));
+  const w=+m===+mon?week:store(keyOf(m));
+  if(!w)return null;
+  const daten=blokDaten(w,m);
+  daten.offeneVorschlaege=DAYS.filter(([k])=>w[k].vorschlag&&w[k].status==="Anwesend").map(([,n])=>n);
+  return daten;
+};
+/* Für die Android-App: Wochen aus BLok in die App übernehmen. Was in BLok steht, gilt; leere BLok-Tage lassen die App-Einträge stehen. */
+window.ausBlokUebernehmen=function(wochen){
+  if(!Array.isArray(wochen))return "Keine Daten aus BLok bekommen.";
+  let anzahl=0,tageZahl=0;const kws=[];
+  for(const b of wochen){
+    const t=String(b&&b.von||"").match(/^(\d\d)\.(\d\d)\.(\d{4})$/);if(!t||!b.tage)continue;
+    const m=mondayOf(new Date(+t[3],+t[2]-1,+t[1])),key=keyOf(m);
+    const w=+m===+mon?week:(store(key)||blank());let geaendert=false;
+    DAYS.forEach(([k])=>{const q=b.tage[k];if(!q)return;
+      const hatInhalt=q.zeilen&&q.zeilen.length,besonders=q.status&&q.status!=="Anwesend";
+      if(!hatInhalt&&!besonders)return;
+      w[k]={ort:ORTE.includes(q.ort)?q.ort:(w[k].ort||"Ausbildungsbetrieb"),status:STATUS.includes(q.status)?q.status:"Anwesend",
+        rows:hatInhalt?q.zeilen.map(z=>[z[0],fmtH(parseH(z[1]))]):[["","0:00"]],vorschlag:false,ausBlok:true};
+      geaendert=true;tageZahl++});
+    if(geaendert){store(key,w);anzahl++;kws.push(isoWeek(m)[1])}
+  }
+  load();
+  if(!anzahl)return "In BLok war nichts Neues zum Übernehmen.";
+  kws.sort((a,b)=>a-b);
+  return anzahl+(anzahl===1?" Woche":" Wochen")+" aus BLok übernommen (KW "+(kws.length>1?kws[0]+" bis "+kws[kws.length-1]:kws[0])+", "+tageZahl+" Tage).\n\nMit ‹ › oben im Berichtsheft blätterst du durch die Wochen.";
+};
+/* Für die Android-App: Montag der angezeigten Woche ("2026-12-07") und Schulthemen aus WebUntis übernehmen */
+window.aktuelleWocheISO=()=>mon.getFullYear()+"-"+pad(mon.getMonth()+1)+"-"+pad(mon.getDate());
+window.schulthemenUebernehmen=function(daten){
+  if(!daten||!daten.tage)return "Keine Schulthemen gefunden.";
+  const t=String(daten.von||"").match(/^(\d\d)\.(\d\d)\.(\d{4})$/);
+  if(t){const m=mondayOf(new Date(+t[3],+t[2]-1,+t[1]));if(+m!==+mon){mon=m;load()}}
+  const bericht=[];
+  change(()=>{
+    DAYS.forEach(([k,n])=>{
+      const themen=daten.tage[k];if(!themen||!themen.length)return;
+      const d=week[k];
+      const faecher=themen.map(z=>z[0].split(":")[0].trim().toLowerCase());
+      // Platzhalter "Berufsschule" und alte Schulzeilen derselben Fächer weg, Arbeitszeilen bleiben
+      const arbeit=d.rows.filter(r=>r[0].trim()&&!/^(berufs)?schule$/i.test(r[0].trim())&&!faecher.includes(r[0].split(":")[0].trim().toLowerCase()));
+      const schulStd=themen.reduce((s,z)=>s+parseH(z[1])/60,0);
+      let arbeitZeilen=arbeit.map(r=>[r[0].trim(),parseH(r[1])/60]);
+      if(arbeitZeilen.length&&schulStd+summe(arbeitZeilen)>8)arbeitZeilen=ausgleichen(arbeitZeilen,Math.max(arbeitZeilen.length*.5,8-schulStd));
+      d.rows=themen.map(z=>[z[0],fmtH(parseH(z[1]))]).concat(arbeitZeilen.map(([x,h])=>[x,minText(h)]));
+      if(!arbeitZeilen.length)d.ort="Berufsschule";
+      d.status="Anwesend";
+      bericht.push(n+": "+themen.map(z=>z[0]).join(" · "));
+    });
+  });
+  return bericht.length?"Übernommen:\n"+bericht.join("\n"):"In dieser Woche hattest du laut WebUntis keinen Unterricht.";
+};
+/* ---------- Ausdenken: typische Kfz-Arbeiten, passend zu den bisherigen Wochen ---------- */
+/* [Tätigkeit, Stunden, Häufigkeit, ab Lehrjahr] – angelehnt an den Ausbildungsrahmenplan Kfz-Mechatroniker */
+const WERKSTATT=[
+  // 1. Lehrjahr: Wartung, Pflege, einfache Arbeiten
+  ["Inspektion nach Herstellervorgabe",2,4,1],["Ölwechsel + Ölfilter",1.5,4,1],["Räder de-/montiert",1,2,1],
+  ["Reifen auf Felgen montiert und gewuchtet",1.5,2,1],["Luft- und Innenraumfilter gewechselt",1,2,1],
+  ["Scheibenwischer und Leuchtmittel erneuert",.5,2,1],["Batterie geprüft und gewechselt",1,1,1],
+  ["Flüssigkeitsstände geprüft und aufgefüllt",.5,2,1],["Fahrzeug für Kunden gereinigt",1,1,1],
+  ["Werkzeug und Messmittel gepflegt",1,1,1],["Reifendruck und Profiltiefe geprüft",.5,1,1],
+  // 2. Lehrjahr: Bremsen, Fahrwerk, Abgasanlage
+  ["Bremsbeläge vorne erneuert",2,2,2],["Bremsscheiben + Beläge hinten erneuert",3,2,2],["Bremsflüssigkeit gewechselt",1,2,2],
+  ["Stoßdämpfer erneuert",2.5,1,2],["Spurstangenkopf erneuert",1.5,1,2],["Achsvermessung durchgeführt",1.5,1,2],
+  ["Endschalldämpfer erneuert",2,1,2],["Zündkerzen gewechselt",1.5,1,2],["Getriebeöl gewechselt",1,1,2],
+  ["Klimaservice durchgeführt",1,1,2],["Stoßfänger de-/montiert",1.5,1,2],["Batterie aus-/eingebaut + angelernt",1,1,2],
+  // 3. Lehrjahr: Diagnose, Elektrik, Motor
+  ["Fehlerspeicher mit Diagnosetester ausgelesen",1,2,3],["Sensoren geprüft und erneuert",1.5,1,3],
+  ["Elektrische Fehlersuche mit Schaltplan und Multimeter",2,1,3],["Zahnriemen mit Wasserpumpe erneuert",4,1,3],
+  ["Kupplung erneuert",4,1,3],["Steuergerät codiert/angelernt",1,1,3],["Klimaanlage auf Undichtigkeit geprüft",1.5,1,3],
+  ["Glühkerzen geprüft und erneuert",1.5,1,3],
+  // 4. Lehrjahr: komplexe Diagnose, Systeme, Kundenkontakt
+  ["Fahrerassistenzsysteme kalibriert",1.5,1,4],["Komplexe Fehlerdiagnose an Motorsteuerung",2,1,4],
+  ["Fahrzeug angenommen und Kundengespräch geführt",1,1,4],["Arbeitsauftrag geplant und dokumentiert",1,1,4],
+  ["Bussysteme (CAN) geprüft",1.5,1,4],["Probefahrt mit Fehleranalyse",1,1,4]];
+/* Weitere Berufe: [Tätigkeit, Stunden, Häufigkeit, ab Lehrjahr] – grob nach den Ausbildungsrahmenplänen */
+const BERUFE={
+  kfz:{name:"Kfz-Mechatroniker/in",saison:true,rest:["Werkstatt aufgeräumt","Großputz Werkstatt"],
+    jahre:["Wartung, Inspektion, Räder, Pflege","Bremsen, Fahrwerk, Abgasanlage","Diagnose, Elektrik, Motor","Systeme, komplexe Fehlersuche, Kunden"],arbeiten:WERKSTATT},
+  elektro:{name:"Elektroniker/in Energie- und Gebäudetechnik",rest:["Material und Werkzeug aufgeräumt","Werkstatt und Fahrzeug aufgeräumt"],
+    jahre:["Leitungen verlegen, Installation, Messen","Verteilungen, Beleuchtung, Prüfen","Steuerungen, Gebäudetechnik, Fehlersuche","Anlagen planen, Inbetriebnahme, Kunden"],arbeiten:[
+    ["Leitungen und Kabel verlegt",2.5,4,1],["Schalter und Steckdosen montiert",2,4,1],["Schlitze gestemmt und Dosen gesetzt",2,3,1],
+    ["Leerrohre verlegt",1.5,2,1],["Leuchten montiert und angeschlossen",1.5,2,1],["Material für die Baustelle vorbereitet",1,2,1],
+    ["Spannung und Durchgang gemessen",1,2,1],["Kabelkanäle montiert",1.5,2,1],
+    ["Unterverteilung verdrahtet",3,2,2],["FI- und LS-Schalter eingebaut",1.5,2,2],["Anlage nach DIN VDE 0100-600 geprüft",2,2,2],
+    ["Ortsveränderliche Geräte nach DGUV V3 geprüft",2,2,2],["Herdanschluss hergestellt",1,1,2],["Außenbeleuchtung mit Bewegungsmelder installiert",2,1,2],
+    ["Kleinsteuerung (LOGO!) programmiert",2,1,3],["Fehlersuche in der Elektroinstallation",2,2,3],["KNX-Aktoren eingebaut und parametriert",2,1,3],
+    ["Netzwerk- und Datenleitungen aufgelegt",1.5,1,3],["Zählerschrank umgebaut",3,1,3],["Wallbox installiert",3,1,3],
+    ["Anlage in Betrieb genommen und Kunden eingewiesen",1.5,1,4],["Installationsplan erstellt",1.5,1,4],["Photovoltaikanlage angeschlossen",3,1,4],
+    ["Messprotokolle erstellt und dokumentiert",1,1,4]]},
+  industrie:{name:"Industriemechaniker/in",rest:["Arbeitsplatz aufgeräumt","Maschinen gereinigt und Werkstatt aufgeräumt"],
+    jahre:["Feilen, Bohren, Drehen, Messen","Fräsen, Baugruppen, Wartung","Instandhaltung, Pneumatik, Hydraulik","Anlagen, Steuerungen, Inbetriebnahme"],arbeiten:[
+    ["Werkstück gefeilt und angerissen",2,4,1],["Bohrungen gebohrt, gesenkt und Gewinde geschnitten",2,4,1],["Werkstück an der Drehmaschine gedreht",2.5,3,1],
+    ["Teile mit Messschieber und Bügelmessschraube geprüft",1,3,1],["Bleche gesägt und entgratet",1.5,2,1],["Technische Zeichnung gelesen und Arbeitsplan erstellt",1,2,1],
+    ["Werkstück gefräst",2.5,3,2],["Baugruppe montiert",2,2,2],["Maschine gewartet und geschmiert",1.5,2,2],["Lager und Dichtungen gewechselt",2,2,2],
+    ["Verschleißteile ersetzt",1.5,2,2],["Schweißnähte vorbereitet",1.5,1,2],
+    ["Pneumatische Schaltung aufgebaut",2,2,3],["Hydraulikanlage gewartet",2,1,3],["Störung an Anlage gesucht und behoben",2,2,3],
+    ["Getriebe zerlegt und instand gesetzt",3,1,3],["Riementrieb ausgerichtet",1,1,3],
+    ["Anlage nach Instandsetzung in Betrieb genommen",2,1,4],["Wartungsplan erstellt",1,1,4],["SPS-Signale an Anlage geprüft",1.5,1,4],
+    ["Prüfprotokoll erstellt",1,1,4]]},
+  shk:{name:"Anlagenmechaniker/in SHK",rest:["Werkstatt und Fahrzeug aufgeräumt","Baustelle aufgeräumt"],
+    jahre:["Rohre, Montage, Sanitär","Heizung, Trinkwasser, Abwasser","Heizungsanlagen, Regelung, Wartung","Wärmepumpen, Lüftung, Kunden"],arbeiten:[
+    ["Kupferrohre gelötet",2,3,1],["Rohre zugeschnitten und gepresst",2,4,1],["Waschtisch montiert",2,2,1],["WC montiert",2,2,1],
+    ["Abwasserrohre verlegt",2,2,1],["Material ins Lager geräumt und Fahrzeug beladen",1,2,1],["Rohrbefestigungen gesetzt",1.5,2,1],
+    ["Heizkörper montiert",2,3,2],["Druckprüfung der Trinkwasserleitung durchgeführt",1,2,2],["Heizungsrohre verlegt",2.5,2,2],
+    ["Dusche und Armaturen montiert",2,2,2],["Verstopfung beseitigt",1,1,2],
+    ["Heizungsanlage gewartet",2,2,3],["Gasbrennwertgerät gewartet und Abgas gemessen",2,2,3],["Hydraulischen Abgleich durchgeführt",2,1,3],
+    ["Heizungsregelung eingestellt",1,1,3],["Warmwasserspeicher getauscht",3,1,3],
+    ["Wärmepumpe angeschlossen",3,1,4],["Lüftungsanlage gewartet",1.5,1,4],["Kunden zur Anlage beraten",1,1,4],["Aufmaß genommen und dokumentiert",1,1,4]]},
+  buero:{name:"Kaufmann/-frau für Büromanagement",rest:["Ablage und E-Mails bearbeitet","Ablage sortiert und Wochenaufgaben erledigt"],
+    jahre:["Post, Ablage, Telefon, Termine","Aufträge, Rechnungen, Einkauf","Personal, Buchhaltung, Projekte"],arbeiten:[
+    ["Posteingang bearbeitet und verteilt",1,4,1],["Telefonate angenommen und weitergeleitet",1.5,4,1],["Termine im Kalender koordiniert",1,3,1],
+    ["Dokumente digital abgelegt",1.5,3,1],["Briefe und E-Mails geschrieben",1.5,3,1],["Büromaterial bestellt",.5,2,1],["Besprechungsraum vorbereitet",.5,1,1],
+    ["Angebote erstellt",1.5,2,2],["Rechnungen geschrieben",1.5,3,2],["Eingangsrechnungen geprüft",1,2,2],["Bestellungen aufgegeben",1,2,2],
+    ["Kundendaten im System gepflegt",1.5,2,2],["Mahnungen erstellt",1,1,2],
+    ["Belege gebucht",2,2,3],["Urlaubsanträge und Personalakten bearbeitet",1,1,3],["Präsentation erstellt",2,1,3],
+    ["Statistik mit Excel ausgewertet",1.5,1,3],["Reisekostenabrechnung erstellt",1,1,3]]},
+  friseur:{name:"Friseur/in",rest:["Salon gereinigt und aufgeräumt","Salon gründlich gereinigt"],
+    jahre:["Waschen, Pflegen, Beraten, Salon","Schneiden, Föhnen, Farbe","Färben, Strähnen, Styling"],arbeiten:[
+    ["Kunden empfangen und Haare gewaschen",1.5,4,1],["Kopfmassage und Pflegebehandlung",1,3,1],["Handtücher und Umhänge gewaschen",1,2,1],
+    ["Werkzeuge desinfiziert",.5,2,1],["Kunden zur Pflege beraten",1,2,1],["Ware einsortiert",1,2,1],["Föhnfrisur erstellt",1.5,3,1],
+    ["Damenhaarschnitt am Übungskopf geübt",2,2,2],["Herrenhaarschnitt durchgeführt",1.5,3,2],["Farbe angemischt und aufgetragen",1.5,2,2],
+    ["Bart geschnitten und konturiert",1,2,2],["Termine vergeben und kassiert",1,2,2],
+    ["Strähnen gefärbt",2,2,3],["Hochsteckfrisur erstellt",1.5,1,3],["Dauerwelle gewickelt",2,1,3],["Farbberatung durchgeführt",1,1,3]]},
+  tischler:{name:"Tischler/in",rest:["Werkstatt gefegt und aufgeräumt","Maschinen gereinigt und Werkstatt aufgeräumt"],
+    jahre:["Holz bearbeiten, Handwerkzeug, Schleifen","Maschinen, Möbelteile, Verbindungen","Möbelbau, Montage, Oberfläche"],arbeiten:[
+    ["Holz zugeschnitten",2,4,1],["Teile geschliffen",1.5,4,1],["Holzverbindungen von Hand hergestellt",2,2,1],["Material ins Lager geräumt",1,2,1],
+    ["Kanten bestoßen und gefast",1,2,1],["Plattenware angerissen",1,2,1],
+    ["Teile an der Formatkreissäge zugeschnitten",2,3,2],["Kanten angeleimt",1.5,2,2],["Dübel- und Lamellobohrungen hergestellt",1.5,2,2],
+    ["Teile gefräst",2,2,2],["Korpus verleimt",2,2,2],
+    ["Möbel beim Kunden montiert",3,2,3],["Oberfläche lackiert/geölt",2,2,3],["Tür eingebaut und eingestellt",2,1,3],["Fertigungszeichnung erstellt",1.5,1,3]]}
+};
+const beruf=()=>BERUFE[einst.beruf]||BERUFE.kfz;
+const lehrjahrPool=()=>{const j=+einst.lehrjahr||1;return beruf().arbeiten.filter(t=>t[3]<=j).map(t=>[t[0],t[1],t[2]*(t[3]===j?3:1)])};
+let einst=Object.assign({schule:{mo:"halb",mi:"ganz"},saison:"auto",untis:true,lehrjahr:1},store("einst")||{});
+const NATIV=!!window.BerichtsheftApp;
+const tagDatum=i=>{const d=new Date(mon);d.setDate(d.getDate()+i);return d};
+function zufall(liste){let r=Math.random()*liste.reduce((a,x)=>a+x[2],0);for(const x of liste){r-=x[2];if(r<0)return x}return liste[0]}
+function istSaison(dt){if(einst.saison==="an")return true;if(einst.saison==="aus")return false;return [2,3,9,10].includes(dt.getMonth())}
+function tagAusdenken(k,dt){
+  const art=einst.schule[k]||"",schulH=art==="ganz"?6:art==="halb"?4:0,frei=8-schulH,rows=schulH?[["Berufsschule",schulH]]:[];
+  if(art!=="ganz"){
+    if(beruf().saison&&istSaison(dt)&&Math.random()<.8){const f=frei/8;rows.push(["Rädervorbereitung",runde(2*f)],["Räderwechsel",runde(4*f)],["Räder eingelagert",runde(2*f)])}
+    else{const freitag=dt.getDay()===5,schwelle=freitag?3.5:2.5,benutzt=new Set();let rest=frei,n=0;
+      const pool=lehrjahrPool();
+      while(rest>schwelle&&n++<60){const t=zufall(pool);if(benutzt.has(t[0])||t[1]>rest-.5)continue;benutzt.add(t[0]);rows.push([t[0],t[1]]);rest-=t[1]}
+      if(rest>0)rows.push([beruf().rest[freitag?1:0],rest])}
+  }
+  const d=week[k];d.rows=rows.map(([t,h])=>[t,minText(h)]);d.ort=art==="ganz"?"Berufsschule":"Ausbildungsbetrieb";d.status="Anwesend";d.vorschlag=true;d.ausBlok=false;
+  return !!schulH;
+}
+function wocheAusdenken(){
+  const heute=new Date();heute.setHours(23,59,59,0);const neu=[];let schule=false;
+  change(()=>DAYS.forEach(([k,n],i)=>{const d=week[k],dt=tagDatum(i);
+    if(dt>heute||d.status!=="Anwesend"||d.rows.some(r=>r[0].trim()))return;
+    if(tagAusdenken(k,dt))schule=true;neu.push(n)}));
+  if(!neu.length){$("dictStatus").textContent="Alle Tage bis heute sind schon ausgefüllt. Einen einzelnen Tag kannst du unten mit „✨ Vorschlag“ neu machen lassen.";return}
+  $("dictStatus").textContent="Vorschläge für "+neu.join(", ")+". Bitte prüfen und bei jedem Tag auf „Passt ✓“ tippen."+(schule&&NATIV&&einst.untis&&einst.untisSchule?" Schulthemen werden aus Untis geholt …":"");
+  if(schule&&NATIV&&einst.untis&&einst.untisSchule)window.BerichtsheftApp.themenHolen();
+}
+$("denken").onclick=wocheAusdenken;
+
+/* ---------- Einstellungen ---------- */
+function einstSpeichern(){store("einst",einst)}
+$("eSchule").innerHTML=DAYS.map(([k,n])=>`<label>${["Montag","Dienstag","Mittwoch","Donnerstag","Freitag"][DAYS.findIndex(d=>d[0]===k)]}<select data-tag="${k}"><option value="">Werkstatt</option><option value="halb">Halber Tag Schule</option><option value="ganz">Ganzer Tag Schule</option></select></label>`).join("");
+$("eSchule").addEventListener("change",e=>{const k=e.target.dataset.tag;if(!k)return;if(e.target.value)einst.schule[k]=e.target.value;else delete einst.schule[k];einstSpeichern()});
+$("eSaison").onchange=e=>{einst.saison=e.target.value;einstSpeichern()};
+$("eUntis").onchange=e=>{einst.untis=e.target.checked;einstSpeichern()};
+$("eJahr").onchange=e=>{einst.lehrjahr=+e.target.value;einstSpeichern()};
+$("eBeruf").innerHTML=Object.entries(BERUFE).map(([k,b])=>`<option value="${k}">${esc(b.name)}</option>`).join("");
+function berufZeigen(){const b=beruf();$("eBeruf").value=einst.beruf&&BERUFE[einst.beruf]?einst.beruf:"kfz";
+  if((+einst.lehrjahr||1)>b.jahre.length)einst.lehrjahr=b.jahre.length;
+  $("eJahr").innerHTML=b.jahre.map((t,i)=>`<option value="${i+1}">${i+1}. Lehrjahr – ${esc(t)}</option>`).join("");
+  $("eJahr").value=String(einst.lehrjahr||1);$("saisonKarte").hidden=!b.saison;
+  $("eSchule").querySelectorAll('option[value=""]').forEach(o=>o.textContent=einst.beruf&&einst.beruf!=="kfz"?"Betrieb":"Werkstatt")}
+$("eBeruf").onchange=e=>{einst.beruf=e.target.value;berufZeigen();einstSpeichern()};
+function aussehen(){const r=document.documentElement;r.dataset.farbe=einst.farbe||"motorsport";
+  let modus=einst.modus||"auto";
+  if(modus==="auto"&&NATIV&&window.BerichtsheftApp.istDunkel)try{modus=window.BerichtsheftApp.istDunkel()?"dunkel":"hell"}catch(x){}
+  r.dataset.modus=modus;
+  const band=getComputedStyle(document.querySelector(".band")).backgroundColor;
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=band;
+  if(NATIV&&window.BerichtsheftApp.farbe)try{window.BerichtsheftApp.farbe(band,getComputedStyle(r).getPropertyValue("--akzent").trim())}catch(x){}}
+$("eFarbe").onchange=e=>{einst.farbe=e.target.value;einstSpeichern();aussehen()};
+$("eModus").onchange=e=>{einst.modus=e.target.value;einstSpeichern();aussehen()};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",aussehen);
+$("zahnrad").onclick=()=>{
+  $("eSchule").querySelectorAll("select").forEach(s=>s.value=einst.schule[s.dataset.tag]||"");
+  $("eSaison").value=einst.saison;$("eUntis").checked=!!einst.untis;berufZeigen();
+  $("eName").value=einst.name||"";$("eBetrieb").value=einst.betrieb||"";
+  $("eFarbe").value=einst.farbe||"motorsport";$("eModus").value=einst.modus||"auto";
+  $("untisStatus").textContent=NATIV?"":"Untis geht nur in der Handy-App.";
+  schulWahlZeigen(false);
+  $("einst").showModal()};
+$("einstZu").onclick=()=>$("einst").close();
+
+/* ---------- BLok im Browser / iPhone: über die Zwischenablage und das Lesezeichen „Berichtsheft-Helfer“ ---------- */
+if(!NATIV)$("blokWeb").hidden=false;
+async function inAblage(text){
+  try{await navigator.clipboard.writeText(text);return true}catch(x){}
+  const t=document.createElement("textarea");t.value=text;t.setAttribute("readonly","");t.style.cssText="position:fixed;left:-9999px;top:0";
+  document.body.append(t);t.select();t.setSelectionRange(0,text.length);let ok=false;try{ok=document.execCommand("copy")}catch(x){}t.remove();return ok}
+/* Woche oder einzelne Tage an BLok schicken. aendern = ["mo",…]: diese Tage in BLok genau so machen wie hier (auch wenn dort schon was steht).
+   aendern = null: Woche – die App fragt (Android) bzw. es werden nur leere Tage gefüllt (iPhone, außer man wählt „ändern“ im Helfer). */
+async function anBlokSchicken(aendern){
+  const d=blokDaten(week,mon);if(aendern)d.aendern=aendern;
+  const namen=a=>a.map(k=>DAYS.find(x=>x[0]===k)[1]).join(", ");
+  if(aendern&&aendern.some(k=>d.tage[k].vorschlag)){$("dictStatus").textContent="Das ist noch ein Vorschlag (gelb). Erst „Passt ✓“ tippen, dann an BLok schicken.";return}
+  if(NATIV&&window.BerichtsheftApp.anBlok){window.BerichtsheftApp.anBlok(JSON.stringify(d),!aendern);return}
+  if(!aendern)d.fragen=true;
+  const ok=await inAblage("BERICHTSHEFT-WOCHE "+JSON.stringify(d));
+  const st=$("webStatus")&&!$("blokWeb").hidden?$("webStatus"):$("dictStatus");
+  st.textContent=!ok?"Kopieren hat nicht geklappt. Versuch es nochmal."
+    :(aendern?namen(aendern)+" kopiert. Jetzt BLok in Safari öffnen und das Lesezeichen „Berichtsheft-Helfer“ tippen – er ändert "+namen(aendern)+" in BLok."
+      :"Woche ab "+d.von+" kopiert. Jetzt BLok in Safari öffnen und das Lesezeichen „Berichtsheft-Helfer“ tippen.");
+  if(st===$("webStatus"))st.scrollIntoView({block:"nearest"});
+}
+$("wocheAnBlok").onclick=()=>anBlokSchicken(null);
+$("webKopieren").onclick=async()=>{
+  const d=blokDaten(week,mon),offen=DAYS.filter(([k])=>d.tage[k].vorschlag).map(([,n])=>n);
+  const ok=await inAblage("BERICHTSHEFT-WOCHE "+JSON.stringify(d));
+  $("webStatus").textContent=ok?"Woche ab "+d.von+" kopiert. Jetzt BLok in Safari öffnen, zur Woche gehen und das Lesezeichen „Berichtsheft-Helfer“ tippen."
+    +(offen.length?" Achtung: "+offen.join(", ")+" ist noch gelb (Vorschlag) und wird erst nach „Passt ✓“ eingetragen.":""):"Kopieren hat nicht geklappt. Versuch es nochmal.";
+};
+function webUebernehmen(text){
+  const i=text.indexOf("[");let wochen=null;
+  try{if(i>=0)wochen=JSON.parse(text.slice(i))}catch(x){}
+  if(!/BERICHTSHEFT-BLOK/.test(text)||!Array.isArray(wochen)){$("webStatus").textContent="Das sind keine Wochen aus BLok. Tippe in BLok zuerst auf das Lesezeichen „Berichtsheft-Helfer“ → „In App holen“ → „Kopieren“.";return false}
+  $("webStatus").textContent=window.ausBlokUebernehmen(wochen).replace(/\n+/g," ");return true}
+$("webEinfuegen").onclick=async()=>{
+  let text="";try{text=await navigator.clipboard.readText()}catch(x){}
+  if(text&&/BERICHTSHEFT-BLOK/.test(text)){webUebernehmen(text);return}
+  $("webFeld").hidden=false;$("webText").value="";$("webText").focus();
+  $("webStatus").textContent="Tippe lange ins Feld, dann auf „Einsetzen“ und auf „Übernehmen“.";
+};
+$("webUebernehmen").onclick=()=>{if(webUebernehmen($("webText").value))$("webFeld").hidden=true};
+$("webAbbr").onclick=()=>{$("webFeld").hidden=true;$("webStatus").textContent=""};
+
+/* ---------- Schule wählen (Untis) ---------- */
+const GROPIUS={name:"Walter-Gropius-Berufskolleg",ort:"44787, Bochum, Ostring 27",url:"https://walter-gropius-bk.webuntis.com/WebUntis/?school=walter-gropius-bk"};
+function schuleMelden(){if(NATIV&&window.BerichtsheftApp.schuleSetzen)try{window.BerichtsheftApp.schuleSetzen(einst.untisSchule?einst.untisSchule.url:"")}catch(x){}}
+function schulSuche(ziel,fertig){
+  ziel.innerHTML='<div class="schulsuche"><input type="search" placeholder="Name oder Stadt, z. B. Berufskolleg Bochum" autocomplete="off"><div class="treffer"></div></div>';
+  const ein=ziel.querySelector("input"),tr=ziel.querySelector(".treffer");let warte;
+  if(!NATIV){tr.textContent="Die Schulsuche geht nur in der Handy-App.";ein.disabled=true;return}
+  ein.oninput=()=>{clearTimeout(warte);tr.textContent="";const q=ein.value.trim();if(q.length<3)return;
+    warte=setTimeout(()=>{tr.textContent="Suche …";setTimeout(()=>{
+      let r;try{r=JSON.parse(window.BerichtsheftApp.schulSuche(q))}catch(x){r={fehler:"Keine Verbindung zu Untis."}}
+      if(ein.value.trim()!==q)return;tr.textContent="";
+      if(r.fehler){tr.textContent=r.fehler;return}
+      if(r.error){tr.textContent=r.error.code===-6003?"Zu viele Treffer. Schreib genauer, z. B. mit Stadt.":"Keine Schule gefunden.";return}
+      const liste=(r.result&&r.result.schools)||[];
+      if(!liste.length){tr.textContent="Keine Schule gefunden. Versuch es mit der Stadt oder einem Teil des Namens.";return}
+      liste.slice(0,20).forEach(s=>{const b=document.createElement("button");b.type="button";b.className="schule";
+        const n=document.createElement("b");n.textContent=s.displayName;const a=document.createElement("small");a.textContent=s.address||"";b.append(n,a);
+        b.onclick=()=>{const url=s.serverUrl&&/^https:\/\//.test(s.serverUrl)?s.serverUrl:"https://"+s.server+"/WebUntis/?school="+encodeURIComponent(s.loginName);
+          einst.untisSchule={name:s.displayName,ort:s.address||"",url};einst.schuleGefragt=true;einstSpeichern();schuleMelden();fertig()};
+        tr.append(b)})},20)},450)};
+  ein.focus();
+}
+function schulWahlZeigen(suchen){
+  const z=$("schulWahl"),s=einst.untisSchule;z.textContent="";
+  $("untisKnoepfe").hidden=!NATIV||!s;
+  if(s&&!suchen){const g=document.createElement("div");g.className="gewaehlt";const t=document.createElement("span");
+    t.textContent="✓ "+s.name+(s.ort?" – "+s.ort.split(",").slice(0,2).join(",").trim():"");
+    const b=document.createElement("button");b.type="button";b.textContent="Ändern";b.onclick=()=>schulWahlZeigen(true);g.append(t,b);z.append(g);return}
+  schulSuche(z,()=>schulWahlZeigen(false));
+}
+$("willkZu").onclick=()=>{einst.schuleGefragt=true;einstSpeichern();$("willkommen").close()};
+window.schuleFehlt=function(){$("zahnrad").click();schulWahlZeigen(true);$("untisStatus").textContent="Wähle zuerst deine Schule, dann geht Untis."};
+/* Wer die App schon benutzt hat, behält seine Schule (Walter-Gropius); neue Nutzer werden beim Start gefragt */
+if(!einst.untisSchule&&!einst.schuleGefragt){
+  const altNutzer=!!store("einst")||Object.keys(localStorage).some(k=>/^bh-\d{4}-\d\d$/.test(k));
+  if(altNutzer){einst.untisSchule=GROPIUS;einst.schuleGefragt=true;einstSpeichern()}
+  else if(NATIV)setTimeout(()=>{
+    $("wBeruf").innerHTML=$("eBeruf").innerHTML;$("wBeruf").value=einst.beruf||"kfz";
+    const wJahre=()=>{$("wJahr").innerHTML=beruf().jahre.map((t,i)=>`<option value="${i+1}">${i+1}. Lehrjahr</option>`).join("");$("wJahr").value=String(einst.lehrjahr||1)};
+    wJahre();
+    $("wBeruf").onchange=e=>{einst.beruf=e.target.value;if((+einst.lehrjahr||1)>beruf().jahre.length)einst.lehrjahr=1;wJahre();einstSpeichern()};
+    $("wJahr").onchange=e=>{einst.lehrjahr=+e.target.value;einstSpeichern()};
+    $("willkommen").showModal();schulSuche($("willkSuche"),()=>{$("willkommen").close();$("dictStatus").textContent="Schule gespeichert: "+einst.untisSchule.name+". Ändern kannst du sie unter ⚙."})},400);
+}
+schuleMelden();
+$("untisLogin").onclick=()=>{$("einst").close();window.BerichtsheftApp.untisOeffnen()};
+$("untisHolen").onclick=()=>{$("einst").close();$("dictStatus").textContent="Schulthemen werden aus Untis geholt …";window.BerichtsheftApp.themenHolen()};
+$("dictGo").onclick=()=>diktieren(false);
+$("dictAdd").onclick=()=>diktieren(true);
+$("dictText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();diktieren(false)}});
+const _render=render;render=function(){_render();fillDaySelect()};
+
+load();
+aussehen();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

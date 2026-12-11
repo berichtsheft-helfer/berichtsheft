@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Berichtsheft – einrichten</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--band:#1c1c1f;--rot:#e8352b}
+body{margin:0;font:16px/1.55 -apple-system,system-ui,"Segoe UI",sans-serif;background:light-dark(#f2f2f2,#111);color:light-dark(#1c1c1f,#eee)}
+header{background:var(--band);color:#fff;padding:22px 18px 18px}
+header h1{margin:0;font-size:24px}
+header p{margin:4px 0 0;color:#bbb}
+main{max-width:620px;margin:0 auto;padding:12px}
+section{background:light-dark(#fff,#1d1d20);border-radius:14px;padding:14px 16px;margin:12px 0}
+h2{font-size:18px;margin:0 0 6px}
+ol{padding-left:22px;margin:6px 0}
+li{margin:6px 0}
+.knopf{display:block;width:100%;box-sizing:border-box;text-align:center;padding:12px;border-radius:10px;border:0;background:var(--rot);color:#fff;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;margin-top:8px}
+.grau{background:light-dark(#e4e4e7,#333);color:inherit}
+.code{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:light-dark(#f4f4f5,#111);padding:8px;border-radius:8px;margin-top:8px}
+.ok{color:light-dark(#1d7a46,#6fd39b);font-weight:600;min-height:1.4em;margin-top:6px}
+.klein{font-size:14px;opacity:.8}
+.nurpc{display:none}
+@media (hover:hover) and (pointer:fine){.nurpc{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Berichtsheft einrichten</h1>
+  <p>Fürs iPhone (und den Laptop). Dauert etwa 5 Minuten, nur einmal.</p>
+</header>
+<main>
+  <section>
+    <h2>1. App auf den Home-Bildschirm</h2>
+    <ol>
+      <li>Öffne <b><span id="appLink"></span></b> in <b>Safari</b>.</li>
+      <li>Tippe unten auf <b>Teilen</b> (Viereck mit Pfeil nach oben).</li>
+      <li>Wähle <b>„Zum Home-Bildschirm“</b> und tippe auf <b>Hinzufügen</b>.</li>
+    </ol>
+    <p class="klein">Jetzt hast du ein Berichtsheft-Symbol wie bei einer normalen App. Deine Einträge bleiben nur auf deinem iPhone.</p>
+    <a class="knopf grau" href="./">Zur App</a>
+  </section>
+
+  <section>
+    <h2>2. Lesezeichen „Berichtsheft-Helfer“ in Safari</h2>
+    <p>Mit dem Lesezeichen trägst du in BLok deine Woche ein oder holst Wochen aus BLok in die App.</p>
+    <ol>
+      <li>Tippe hier auf <b>„Code kopieren“</b>.
+        <button class="knopf" id="kopieren">Code kopieren</button>
+        <div class="ok" id="kopiertOk" aria-live="polite"></div>
+      </li>
+      <li>Tippe unten auf <b>Teilen</b> → <b>„Lesezeichen hinzufügen“</b>. Nenne es <b>Berichtsheft-Helfer</b> und tippe auf <b>Sichern</b>.</li>
+      <li>Tippe unten auf das <b>Buch-Symbol</b> (Lesezeichen) → <b>Bearbeiten</b> → tippe auf <b>Berichtsheft-Helfer</b>.</li>
+      <li>Lösche die Adresse (das ⓧ im Adressfeld), tippe lange ins leere Feld und dann auf <b>Einsetzen</b>.</li>
+      <li>Tippe auf <b>Fertig</b>.</li>
+    </ol>
+    <details class="klein"><summary>Code anzeigen</summary><div class="code" id="code"></div></details>
+    <div class="nurpc">
+      <p class="klein"><b>Am Laptop</b> geht es einfacher: Zieh diesen Knopf mit der Maus in deine Lesezeichen-Leiste.</p>
+      <a class="knopf grau" id="ziehen" href="#">Berichtsheft-Helfer</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. So benutzt du es</h2>
+    <p><b>Woche in BLok eintragen</b> (z. B. freitags):</p>
+    <ol>
+      <li>In der App auf <b>„📋 Woche für BLok kopieren“</b> tippen.</li>
+      <li>BLok in Safari öffnen, anmelden, auf <b>Berichtsheft</b> und zur Woche gehen.</li>
+      <li>Lesezeichen <b>Berichtsheft-Helfer</b> antippen → <b>„Woche eintragen“</b> → <b>„Ja, eintragen“</b>.</li>
+    </ol>
+    <p><b>Wochen aus BLok in die App holen</b> (einmal am Anfang):</p>
+    <ol>
+      <li>In BLok auf <b>Berichtsheft</b>, dann Lesezeichen <b>Berichtsheft-Helfer</b> → <b>„Alle Wochen in App holen“</b>.</li>
+      <li>Nach etwa einer halben Minute auf <b>„Kopieren“</b> tippen.</li>
+      <li>In der App auf <b>„📥 Aus BLok einfügen“</b> tippen.</li>
+    </ol>
+    <p class="klein">Der Helfer trägt nur ein, er gibt nie frei. Freigeben machst du selbst in BLok. Gelbe Tage (Vorschläge) werden erst eingetragen, wenn du in der App „Passt ✓“ getippt hast.</p>
+    <p class="klein">Sagt der Helfer, BLok zeigt die „Handy-Ansicht“: auf <b>„Zur normalen Ansicht wechseln“</b> tippen und das Lesezeichen nochmal antippen.</p>
+  </section>
+</main>
+<script>
+const basis = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
+const code = "javascript:(function(){var s=document.createElement('script');s.src='" + basis + "blok-helfer.js?t='+Date.now();document.body.appendChild(s)})();";
+document.getElementById("code").textContent = code;
+document.getElementById("appLink").textContent = basis.replace(/^https?:\/\//, "");
+document.getElementById("ziehen").setAttribute("href", code);
+document.getElementById("ziehen").addEventListener("click", e => { e.preventDefault(); document.getElementById("kopiertOk").textContent = "Nicht anklicken – mit der Maus in die Lesezeichen-Leiste ziehen."; });
+document.getElementById("kopieren").onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(code); ok = true; } catch (e) {
+    const t = document.createElement("textarea"); t.value = code; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, code.length); try { ok = document.execCommand("copy"); } catch (x) {} t.remove();
+  }
+  document.getElementById("kopiertOk").textContent = ok ? "✓ Kopiert. Jetzt weiter mit Schritt 2." : "Kopieren ging nicht. Öffne „Code anzeigen“ und kopiere ihn von Hand.";
+};
+</script>
+</body>
+</html>
