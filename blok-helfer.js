@@ -154,17 +154,27 @@
     d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7 * wochenZurueck);
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
-  async function themenHolen(wochenZurueck) {
+  // ab = wie viele Wochen zurück die neueste Woche ist, anzahl = wie viele Wochen (älteste zuerst)
+  async function themenHolen(ab, anzahl) {
+    anzahl = anzahl || 1;
     warte("Hole die Schulthemen aus WebUntis …");
     try {
       await laden("untis-themen.js", () => typeof window.untisThemen === "function");
-      const daten = await window.untisThemen(montagISO(wochenZurueck));
-      const tage = Object.keys(daten.tage || {});
-      if (!tage.length) return zeige("Keine Schulstunden", "In der Woche ab " + daten.von + " habe ich keinen Unterricht gefunden.", [["Schließen", false, () => box.remove()]]);
+      const wochen = [];
+      for (let i = ab + anzahl - 1; i >= ab; i--) {
+        if (anzahl > 1) warte("Hole die Schulthemen aus WebUntis … Woche " + (ab + anzahl - i) + " von " + anzahl + ". Bitte nichts antippen.");
+        const w = await window.untisThemen(montagISO(i));
+        if (Object.keys(w.tage || {}).length) wochen.push(w);
+      }
+      if (!wochen.length) return zeige("Keine Schulstunden", "In " + (anzahl > 1 ? "diesen Wochen" : "dieser Woche") + " habe ich keinen Unterricht gefunden.", [["Schließen", false, () => box.remove()]]);
       const NAMEN = { mo: "Mo", di: "Di", mi: "Mi", do: "Do", fr: "Fr" };
-      const liste = tage.map(k => NAMEN[k] + ": " + daten.tage[k].map(z => z[0] + " (" + z[1] + ")").join(", ")).join("\n");
+      const daten = wochen.length === 1 ? wochen[0] : wochen;
+      const liste = wochen.length === 1
+        ? Object.keys(wochen[0].tage).map(k => NAMEN[k] + ": " + wochen[0].tage[k].map(z => z[0] + " (" + z[1] + ")").join(", ")).join("\n")
+        : wochen.map(w => "Woche ab " + w.von + ": " + Object.keys(w.tage).map(k => NAMEN[k]).join(", ")).join("\n");
       const text = "BERICHTSHEFT-UNTIS " + JSON.stringify(daten);
-      zeige("Schulthemen ab " + daten.von, liste + "\n\nTippe auf „Kopieren“. Dann in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen – das nimmt auch die Schulthemen.",
+      zeige(wochen.length === 1 ? "Schulthemen ab " + wochen[0].von : "Schulthemen aus " + wochen.length + " Wochen",
+        liste + "\n\nTippe auf „Kopieren“. Dann in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen – das nimmt auch die Schulthemen.",
         [["Kopieren", true, async () => {
           const ok = await schreibenAblage(text);
           zeige(ok ? "Kopiert ✓" : "Kopieren ging nicht", ok ? "Jetzt in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen." : "Bitte nochmal versuchen.",
@@ -178,9 +188,15 @@
 
   // ---------- Start ----------
   if (/webuntis/i.test(location.host)) {
-    zeige("Berichtsheft-Helfer (WebUntis)", "Welche Woche sollen die Schulthemen holen?", [
-      ["Diese Woche", true, () => themenHolen(0)],
-      ["Letzte Woche", false, () => themenHolen(1)],
+    zeige("Berichtsheft-Helfer (WebUntis)", "Von welcher Woche soll ich die Schulthemen holen?", [
+      ["Diese Woche", true, () => themenHolen(0, 1)],
+      ["Letzte Woche", false, () => themenHolen(1, 1)],
+      ["Mehrere Wochen …", false, () => zeige("Mehrere Wochen", "Wie weit zurück? (Die aktuelle Woche ist dabei.)", [
+        ["Letzte 2 Wochen", false, () => themenHolen(0, 2)],
+        ["Letzte 4 Wochen", false, () => themenHolen(0, 4)],
+        ["Letzte 8 Wochen", false, () => themenHolen(0, 8)],
+        ["Letzte 12 Wochen", false, () => themenHolen(0, 12)],
+      ])],
     ]);
     return;
   }
