@@ -184,12 +184,14 @@ try{const e=JSON.parse(localStorage.getItem("bh-einst")||"{}");document.document
     <div class="status" id="dictStatus" aria-live="polite"></div>
   </section>
   <section class="card" id="blokWeb" aria-label="BLok" hidden>
-    <h3>BLok</h3>
+    <h3>BLok und Untis</h3>
     <p>Woche kopieren, BLok in Safari öffnen und dort das Lesezeichen „Berichtsheft-Helfer“ tippen. <a href="iphone.html">So richtest du das ein</a></p>
     <div class="btns">
       <button id="webKopieren" class="go">📋 Woche für BLok kopieren</button>
       <button id="webEinfuegen">📥 Aus BLok einfügen</button>
+      <button id="webThemen">🏫 Schulthemen holen</button>
     </div>
+    <div class="btns" id="themenZurueck" hidden><button id="themenEinfuegen" class="go">📥 Themen einfügen</button></div>
     <div id="webFeld" hidden>
       <textarea id="webText" placeholder="Hier lange tippen → Einsetzen"></textarea>
       <div class="btns"><button id="webUebernehmen" class="go">Übernehmen</button><button id="webAbbr">Abbrechen</button></div>
@@ -799,6 +801,29 @@ $("webEinfuegen").onclick=async()=>{
   $("webFeld").hidden=false;$("webText").value="";$("webText").focus();
   $("webStatus").textContent="Tippe lange ins Feld, dann auf „Einsetzen“ und auf „Übernehmen“.";
 };
+/* Welche Wochen brauchen noch Schulthemen? Ab der letzten Woche, in der an einem Schultag schon echte Themen stehen, bis heute. */
+function fehlendeSchulWochen(){
+  const heute=mondayOf(new Date()),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  const hatThemen=m=>{const w=store(keyOf(m));if(!w)return false;
+    return DAYS.some(([k])=>{const d=w[k];return d&&d.ort==="Berufsschule"&&d.status==="Anwesend"&&d.rows.some(r=>r[0].trim()&&!/^(berufs)?schule$/i.test(r[0].trim()))})};
+  const wochen=[];
+  for(let i=0;i<20;i++){const m=new Date(heute);m.setDate(m.getDate()-7*i);if(i>0&&hatThemen(m))break;wochen.unshift(iso(m))}
+  return wochen.length>=20?wochen.slice(-12):wochen;
+}
+$("webThemen").onclick=async()=>{
+  const wochen=fehlendeSchulWochen();
+  const ok=await inAblage("BERICHTSHEFT-UNTISWUNSCH "+JSON.stringify({wochen}));
+  const ab=wochen[0].split("-").reverse().join(".");
+  $("webStatus").textContent=(ok?"":"(Merken ging nicht – wähle im Helfer selbst die Wochen.) ")+
+    (wochen.length===1?"Die App braucht die Schulthemen dieser Woche. ":"Die App braucht Schulthemen für "+wochen.length+" Wochen (ab "+ab+"). ")+
+    "Jetzt öffnet sich WebUntis in Safari: anmelden, über 📖 den „Berichtsheft-Helfer“ antippen → „Fehlende Wochen holen“ → „Kopieren“. Dann zurück hierher und auf „📥 Themen einfügen“ tippen.";
+  $("themenZurueck").hidden=false;
+  const url=(einst.untisSchule&&einst.untisSchule.url)||"https://webuntis.com/";
+  const iosApp=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+  if(iosApp&&/iP(hone|ad|od)/.test(navigator.userAgent))setTimeout(()=>{location.href="x-safari-"+url},2500);   // Home-Bildschirm-App: in echtem Safari öffnen (dort gibt es die Lesezeichen)
+  else window.open(url,"_blank");
+};
+$("themenEinfuegen").onclick=()=>{$("themenZurueck").hidden=true;$("webEinfuegen").click()};
 $("webUebernehmen").onclick=()=>{if(webUebernehmen($("webText").value))$("webFeld").hidden=true};
 $("webAbbr").onclick=()=>{$("webFeld").hidden=true;$("webStatus").textContent=""};
 

@@ -155,26 +155,46 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
   // ab = wie viele Wochen zurück die neueste Woche ist, anzahl = wie viele Wochen (älteste zuerst)
-  async function themenHolen(ab, anzahl) {
-    anzahl = anzahl || 1;
+  function themenHolen(ab, anzahl) {
+    const liste = [];
+    for (let i = ab + (anzahl || 1) - 1; i >= ab; i--) liste.push(montagISO(i));
+    return themenHolenListe(liste);
+  }
+  // Die App hat beim Tippen auf „🏫 Schulthemen holen“ die fehlenden Wochen in die Zwischenablage gelegt
+  async function fehlendeHolen() {
+    const text = await lesenAblage();
+    let wunsch = null;
+    if (/BERICHTSHEFT-UNTISWUNSCH/.test(text || "")) { try { wunsch = JSON.parse(text.slice(text.indexOf("{"))); } catch (e) {} }
+    const liste = wunsch && Array.isArray(wunsch.wochen) ? wunsch.wochen.filter(w => /^\d{4}-\d\d-\d\d$/.test(w)).slice(-20) : [];
+    if (!liste.length) {
+      return zeige("Welche Wochen?", "Ich weiß nicht, welche Wochen in der App fehlen. Tippe zuerst in der Berichtsheft-App auf „🏫 Schulthemen holen“ – oder wähle hier selbst:", [
+        ["Diese Woche", false, () => themenHolen(0, 1)],
+        ["Letzte 4 Wochen", false, () => themenHolen(0, 4)],
+        ["Letzte 12 Wochen", false, () => themenHolen(0, 12)],
+      ]);
+    }
+    themenHolenListe(liste);
+  }
+  async function themenHolenListe(liste) {
+    const anzahl = liste.length;
     warte("Hole die Schulthemen aus WebUntis …");
     try {
       await laden("untis-themen.js", () => typeof window.untisThemen === "function");
       const wochen = [];
-      for (let i = ab + anzahl - 1; i >= ab; i--) {
-        if (anzahl > 1) warte("Hole die Schulthemen aus WebUntis … Woche " + (ab + anzahl - i) + " von " + anzahl + ". Bitte nichts antippen.");
-        const w = await window.untisThemen(montagISO(i));
+      for (let i = 0; i < anzahl; i++) {
+        if (anzahl > 1) warte("Hole die Schulthemen aus WebUntis … Woche " + (i + 1) + " von " + anzahl + ". Bitte nichts antippen.");
+        const w = await window.untisThemen(liste[i]);
         if (Object.keys(w.tage || {}).length) wochen.push(w);
       }
       if (!wochen.length) return zeige("Keine Schulstunden", "In " + (anzahl > 1 ? "diesen Wochen" : "dieser Woche") + " habe ich keinen Unterricht gefunden.", [["Schließen", false, () => box.remove()]]);
       const NAMEN = { mo: "Mo", di: "Di", mi: "Mi", do: "Do", fr: "Fr" };
       const daten = wochen.length === 1 ? wochen[0] : wochen;
-      const liste = wochen.length === 1
+      const uebersicht = wochen.length === 1
         ? Object.keys(wochen[0].tage).map(k => NAMEN[k] + ": " + wochen[0].tage[k].map(z => z[0] + " (" + z[1] + ")").join(", ")).join("\n")
         : wochen.map(w => "Woche ab " + w.von + ": " + Object.keys(w.tage).map(k => NAMEN[k]).join(", ")).join("\n");
       const text = "BERICHTSHEFT-UNTIS " + JSON.stringify(daten);
       zeige(wochen.length === 1 ? "Schulthemen ab " + wochen[0].von : "Schulthemen aus " + wochen.length + " Wochen",
-        liste + "\n\nTippe auf „Kopieren“. Dann in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen – das nimmt auch die Schulthemen.",
+        uebersicht + "\n\nTippe auf „Kopieren“. Dann zurück in die Berichtsheft-App und dort auf „📥 Themen einfügen“ (oder „📥 Aus BLok einfügen“) tippen.",
         [["Kopieren", true, async () => {
           const ok = await schreibenAblage(text);
           zeige(ok ? "Kopiert ✓" : "Kopieren ging nicht", ok ? "Jetzt in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen." : "Bitte nochmal versuchen.",
@@ -188,8 +208,9 @@
 
   // ---------- Start ----------
   if (/webuntis/i.test(location.host)) {
-    zeige("Berichtsheft-Helfer (WebUntis)", "Von welcher Woche soll ich die Schulthemen holen?", [
-      ["Diese Woche", true, () => themenHolen(0, 1)],
+    zeige("Berichtsheft-Helfer (WebUntis)", "Welche Schulthemen soll ich holen?", [
+      ["Fehlende Wochen holen (aus der App)", true, fehlendeHolen],
+      ["Diese Woche", false, () => themenHolen(0, 1)],
       ["Letzte Woche", false, () => themenHolen(1, 1)],
       ["Mehrere Wochen …", false, () => zeige("Mehrere Wochen", "Wie weit zurück? (Die aktuelle Woche ist dabei.)", [
         ["Letzte 2 Wochen", false, () => themenHolen(0, 2)],
