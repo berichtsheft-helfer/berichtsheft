@@ -183,9 +183,19 @@ try{const e=JSON.parse(localStorage.getItem("bh-einst")||"{}");document.document
     </div>
     <div class="status" id="dictStatus" aria-live="polite"></div>
   </section>
+  <section class="card" id="exportKarte" aria-label="Berichtsheft speichern" hidden>
+    <h3 id="exportTitel">Word-Datei</h3>
+    <p id="exportText">Speichere dein Berichtsheft als Word-Datei. Du kannst sie in Word weiter bearbeiten, drucken oder verschicken.</p>
+    <div class="btns">
+      <button id="wordWoche" class="go">📄 Diese Woche als Word</button>
+      <button id="wordAlle">📚 Alle Wochen als Word</button>
+      <button id="papierDruck" class="go">🖨 Diese Woche drucken / PDF</button>
+    </div>
+    <div class="status" id="exportStatus" aria-live="polite"></div>
+  </section>
   <section class="card" id="blokWeb" aria-label="BLok" hidden>
-    <h3>BLok und Untis</h3>
-    <p>Woche kopieren, BLok in Safari öffnen und dort das Lesezeichen „Berichtsheft-Helfer“ tippen. <a href="iphone.html">So richtest du das ein</a></p>
+    <h3 id="blokWebTitel">BLok und Untis</h3>
+    <p id="blokWebText">Woche kopieren, BLok in Safari öffnen und dort das Lesezeichen „Berichtsheft-Helfer“ tippen. <a href="iphone.html">So richtest du das ein</a></p>
     <div class="btns">
       <button id="webKopieren" class="go">📋 Woche für BLok kopieren</button>
       <button id="webEinfuegen">📥 Aus BLok einfügen</button>
@@ -225,6 +235,15 @@ try{const e=JSON.parse(localStorage.getItem("bh-einst")||"{}");document.document
 <dialog id="einst" aria-label="Einstellungen">
   <div class="dkopf"><h2>Einstellungen</h2><button id="einstZu">Fertig</button></div>
   <div class="dinhalt">
+    <div class="card">
+      <h3>Wo führst du dein Berichtsheft?</h3>
+      <select id="eSystem" style="width:100%">
+        <option value="blok">BLok (online)</option>
+        <option value="word">Word-Datei</option>
+        <option value="papier">Auf Papier (drucken / PDF)</option>
+      </select>
+      <p class="klein" id="eSystemInfo"></p>
+    </div>
     <div class="card">
       <h3>Aussehen</h3>
       <div class="st">
@@ -350,7 +369,7 @@ function render(){
       <div class="meta"><select id="o-${k}" data-k="${k}" data-s="ort" aria-label="${n} Ort">${ORTE.map(o=>`<option${o===d.ort?" selected":""}>${o}</option>`).join("")}</select>
       <select id="s-${k}" data-k="${k}" data-s="status" aria-label="${n} Status">${STATUS.map(o=>`<option${o===d.status?" selected":""}>${o}</option>`).join("")}</select></div>
       ${rows}
-      ${d.status==="Anwesend"?`<div class="tools"><button data-add="${k}">+ Zeile</button><button data-denk="${k}">✨ Vorschlag</button>${i>0?`<button data-copy="${k}">wie ${DAYS[i-1][1]}</button>`:""}${d.rows.some(r=>r[0].trim())&&!d.vorschlag?`<button data-anblok="${k}" class="anblok">⇪ In BLok ändern</button>`:""}</div>`:`<div class="tools"><button data-anblok="${k}" class="anblok">⇪ In BLok ändern</button></div>`}
+      ${d.status==="Anwesend"?`<div class="tools"><button data-add="${k}">+ Zeile</button><button data-denk="${k}">✨ Vorschlag</button>${i>0?`<button data-copy="${k}">wie ${DAYS[i-1][1]}</button>`:""}${mitBlok()&&d.rows.some(r=>r[0].trim())&&!d.vorschlag?`<button data-anblok="${k}" class="anblok">⇪ In BLok ändern</button>`:""}</div>`:(mitBlok()?`<div class="tools"><button data-anblok="${k}" class="anblok">⇪ In BLok ändern</button></div>`:"")}
     </div></div>`}).join("");
   totals();
 }
@@ -424,6 +443,76 @@ $("drucken").onclick=()=>{
   if(NATIV&&window.BerichtsheftApp.drucken){window.BerichtsheftApp.drucken("Berichtsheft_KW"+pad(w)+"_"+y);return}
   setTimeout(()=>window.print(),100);
 };
+/* ---------- Word-Datei (.docx) – ohne Zusatz-Bibliothek: Word-XML in ein ZIP packen ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipPacken(dateien){                       // [[name, Uint8Array]] → Uint8Array (ohne Kompression)
+  const enc=new TextEncoder(),teile=[],zentral=[];let pos=0;
+  const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+  for(const [name,daten] of dateien){const n=enc.encode(name),c=crc32(daten);
+    const kopf=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(daten.length),...u32(daten.length),...u16(n.length),...u16(0)]);
+    teile.push(kopf,n,daten);
+    zentral.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(daten.length),...u32(daten.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(pos)]),n);
+    pos+=kopf.length+n.length+daten.length}
+  const zLaenge=zentral.reduce((a,x)=>a+x.length,0);
+  const ende=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(dateien.length),...u16(dateien.length),...u32(zLaenge),...u32(pos),...u16(0)]);
+  const alles=[...teile,...zentral,ende],out=new Uint8Array(alles.reduce((a,x)=>a+x.length,0));let o=0;for(const x of alles){out.set(x,o);o+=x.length}return out}
+const xmlEsc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function wocheMontag(key){const [y,w]=key.split("-").map(Number);const m=mondayOf(new Date(y,0,4));m.setDate(m.getDate()+(w-1)*7);return m}
+function wocheHatInhalt(w){return !!w&&DAYS.some(([k])=>w[k]&&(w[k].status!=="Anwesend"||w[k].rows.some(r=>r[0].trim())))}
+function wordWocheXml(w,m){
+  const [y,kw]=isoWeek(m),bis=new Date(m);bis.setDate(bis.getDate()+4);
+  const datum=d=>pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear();
+  const lauf=(t,o={})=>`<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>${o.b?"<w:b/>":""}<w:sz w:val="${o.sz||20}"/></w:rPr><w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
+  const abs=(inhalt,o={})=>`<w:p><w:pPr><w:spacing w:before="${o.vor||0}" w:after="${o.nach??40}"/>${o.mitte?'<w:jc w:val="center"/>':""}${o.rechts?'<w:jc w:val="right"/>':""}</w:pPr>${inhalt}</w:p>`;
+  const zelle=(breite,absaetze,grau)=>`<w:tc><w:tcPr><w:tcW w:w="${breite}" w:type="dxa"/>${grau?'<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>':""}</w:tcPr>${absaetze.length?absaetze.join(""):abs("")}</w:tc>`;
+  const B=[1250,1900,5450,1000],rand='<w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(s=>`<w:${s} w:val="single" w:sz="4" w:color="808080"/>`).join("")+'</w:tblBorders>';
+  let gesamt=0,zeilen="";
+  DAYS.forEach(([k,n],i)=>{const d=w[k]||{ort:"",status:"Anwesend",rows:[]},dt=new Date(m);dt.setDate(dt.getDate()+i);
+    const rows=d.status==="Anwesend"?d.rows.filter(r=>r[0].trim()):[];
+    gesamt+=d.status==="Anwesend"?rows.reduce((a,r)=>a+parseH(r[1]),0):0;
+    const taet=d.status!=="Anwesend"?[abs(lauf(d.status))]:rows.length?rows.map(r=>abs(lauf(r[0].trim()))):[abs(lauf("–"))];
+    const std=d.status!=="Anwesend"?[abs("")]:rows.map(r=>abs(lauf(fmtH(parseH(r[1]))),{rechts:1}));
+    zeilen+=`<w:tr>${zelle(B[0],[abs(lauf(n+" "+pad(dt.getDate())+"."+pad(dt.getMonth()+1)+".",{b:1}))])}${zelle(B[1],[abs(lauf(d.status!=="Anwesend"?"":d.ort))])}${zelle(B[2],taet)}${zelle(B[3],std)}</w:tr>`});
+  const kopfzeile=(l,r)=>abs(lauf(l)+`<w:r><w:tab/></w:r>`+lauf(r)).replace("<w:pPr>",'<w:pPr><w:tabs><w:tab w:val="left" w:pos="5200"/></w:tabs>');
+  return abs(lauf("Ausbildungsnachweis – KW "+kw+"/"+y,{b:1,sz:30}),{mitte:1,nach:200})+
+    kopfzeile("Name: "+(einst.name||""),"Ausbildungsjahr: "+(+einst.lehrjahr||1))+
+    kopfzeile("Beruf: "+beruf().name,"Woche: "+datum(m)+" – "+datum(bis))+
+    abs(lauf("Betrieb: "+(einst.betrieb||"")),{nach:160})+
+    `<w:tbl><w:tblPr><w:tblW w:w="${B.reduce((a,b)=>a+b)}" w:type="dxa"/>${rand}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>`+
+    `<w:tblGrid>${B.map(b=>`<w:gridCol w:w="${b}"/>`).join("")}</w:tblGrid>`+
+    `<w:tr><w:trPr><w:tblHeader/></w:trPr>${["Tag","Ort","Tätigkeiten","Std."].map((t,i)=>zelle(B[i],[abs(lauf(t,{b:1}),i===3?{rechts:1}:{})],1)).join("")}</w:tr>`+zeilen+
+    `<w:tr><w:tc><w:tcPr><w:tcW w:w="${B[0]+B[1]+B[2]}" w:type="dxa"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/></w:tcPr>${abs(lauf("Summe der Woche",{b:1}))}</w:tc>${zelle(B[3],[abs(lauf(fmtH(gesamt),{b:1}),{rechts:1})],1)}</w:tr></w:tbl>`+
+    abs("",{vor:700,nach:0})+
+    kopfzeile("______________________________","______________________________")+
+    kopfzeile("Datum, Unterschrift Auszubildende/r","Datum, Unterschrift Ausbilder/in");
+}
+function wordDatei(wochen){                         // [[wochenDaten, montag]]
+  const seite='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  const body=wochen.map(([w,m])=>wordWocheXml(w,m)).join(seite);
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const e=new TextEncoder();
+  return zipPacken([["[Content_Types].xml",e.encode(ct)],["_rels/.rels",e.encode(rels)],["word/document.xml",e.encode(doc)]]);
+}
+async function binaerSpeichern(name,bytes,mime){
+  if(NATIV&&window.BerichtsheftApp.speichernB64){let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    return window.BerichtsheftApp.speichernB64(name,btoa(s),mime)||"in Downloads"}
+  const datei=new File([bytes],name,{type:mime});
+  if(/iP(hone|ad|od)/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[datei]})){
+    try{await navigator.share({files:[datei]});return "geteilt"}catch(x){if(x.name==="AbortError")return "abgebrochen"}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(datei);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return "in Downloads"}
+const DOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+$("wordWoche").onclick=async()=>{const [y,w]=isoWeek(mon);
+  const wo=await binaerSpeichern("Berichtsheft_KW"+pad(w)+"_"+y+".docx",wordDatei([[week,mon]]),DOCX);
+  $("exportStatus").textContent=wo==="abgebrochen"?"":wo==="geteilt"?"Fertig. Wähle „In Dateien sichern“ oder öffne sie direkt in Word.":"Word-Datei gespeichert ("+wo+").";};
+$("wordAlle").onclick=async()=>{
+  const wochen=Object.keys(localStorage).map(k=>(k.match(/^bh-(\d{4}-\d\d)$/)||[])[1]).filter(Boolean).sort()
+    .map(k=>[store(k),wocheMontag(k)]).filter(([w])=>wocheHatInhalt(w));
+  if(!wochen.length){$("exportStatus").textContent="Es ist noch keine Woche ausgefüllt.";return}
+  const wo=await binaerSpeichern("Berichtsheft_alle_Wochen.docx",wordDatei(wochen),DOCX);
+  $("exportStatus").textContent=wo==="abgebrochen"?"":wochen.length+" Wochen in einer Word-Datei"+(wo==="geteilt"?". Wähle „In Dateien sichern“ oder öffne sie in Word.":" gespeichert ("+wo+").");};
 /* Spenden: hier deinen eigenen Link eintragen (z. B. https://ko-fi.com/… oder https://paypal.me/…). Leer = Karte bleibt versteckt. */
 const SPENDEN_LINK="";
 if(/^https:\/\//.test(SPENDEN_LINK))$("spendenKarte").hidden=false;
@@ -690,7 +779,34 @@ const BERUFE={
     ["Kanten bestoßen und gefast",1,2,1],["Plattenware angerissen",1,2,1],
     ["Teile an der Formatkreissäge zugeschnitten",2,3,2],["Kanten angeleimt",1.5,2,2],["Dübel- und Lamellobohrungen hergestellt",1.5,2,2],
     ["Teile gefräst",2,2,2],["Korpus verleimt",2,2,2],
-    ["Möbel beim Kunden montiert",3,2,3],["Oberfläche lackiert/geölt",2,2,3],["Tür eingebaut und eingestellt",2,1,3],["Fertigungszeichnung erstellt",1.5,1,3]]}
+    ["Möbel beim Kunden montiert",3,2,3],["Oberfläche lackiert/geölt",2,2,3],["Tür eingebaut und eingestellt",2,1,3],["Fertigungszeichnung erstellt",1.5,1,3]]},
+  koch:{name:"Koch/Köchin",rest:["Küche gereinigt und aufgeräumt","Küche und Kühlhaus gründlich gereinigt"],
+    jahre:["Mise en place, Grundtechniken, Hygiene","Saucen, Fleisch, Fisch, Posten","À-la-carte, Menüs, Kalkulation"],arbeiten:[
+    ["Mise en place vorbereitet",2,4,1],["Gemüse geputzt und geschnitten",2,4,1],["Kartoffelbeilagen zubereitet",1.5,3,1],["Ware angenommen und kontrolliert",1,2,1],
+    ["Kühlhaus und Lager eingeräumt",1,2,1],["Temperaturen nach HACCP dokumentiert",.5,2,1],["Salate und Dressings zubereitet",1.5,2,1],["Mitarbeiteressen gekocht",1.5,1,1],
+    ["Fonds und Grundsaucen angesetzt",2,3,2],["Fleisch pariert und portioniert",1.5,2,2],["Fisch filetiert",1.5,2,2],["Am Posten Beilagen im Service gearbeitet",3,3,2],
+    ["Suppen zubereitet",1.5,2,2],["Desserts angerichtet",1.5,2,2],
+    ["À-la-carte-Service am Posten Fleisch",3,2,3],["Menü geplant und kalkuliert",1.5,1,3],["Bankett vorbereitet",3,1,3],["Teller nach Vorgabe angerichtet",2,2,3],
+    ["Bestellung für die Woche erstellt",1,1,3]]},
+  restaurant:{name:"Fachmann/-frau für Restaurants und Veranstaltungsgastronomie",rest:["Restaurant aufgeräumt und eingedeckt","Restaurant und Lager gründlich gereinigt"],
+    jahre:["Eindecken, Getränke, Gäste empfangen","Service, Beratung, Kasse","Veranstaltungen, Planung, Abrechnung"],arbeiten:[
+    ["Tische eingedeckt",1.5,4,1],["Gäste empfangen und platziert",1.5,3,1],["Getränke zubereitet und serviert",2,3,1],["Gläser und Besteck poliert",1,3,1],
+    ["Kaffeespezialitäten zubereitet",1,2,1],["Ware angenommen und eingeräumt",1,2,1],
+    ["Im À-la-carte-Service gearbeitet",3,3,2],["Gäste zu Speisen und Weinen beraten",1.5,2,2],["Abgerechnet und Kasse gemacht",1,2,2],["Reklamation bearbeitet",.5,1,2],
+    ["Frühstücksbuffet aufgebaut und betreut",2,2,2],
+    ["Veranstaltung vorbereitet und Raum eingerichtet",3,2,3],["Bankett-Service durchgeführt",3,1,3],["Angebot für eine Feier erstellt",1.5,1,3],["Bestand an der Bar kontrolliert",1,1,3]]},
+  hotel:{name:"Hotelfachmann/-frau",rest:["Arbeitsbereich aufgeräumt","Lager und Arbeitsbereich gründlich aufgeräumt"],
+    jahre:["Housekeeping, Service, Küche","Rezeption, Reservierung, Service","Verkauf, Veranstaltungen, Abrechnung"],arbeiten:[
+    ["Zimmer gereinigt und kontrolliert",2.5,4,1],["Betten bezogen und Wäsche sortiert",1.5,3,1],["Frühstücksservice",2,3,1],["Tische eingedeckt",1,2,1],
+    ["In der Küche mitgearbeitet",2,2,1],["Minibar aufgefüllt",.5,2,1],
+    ["Gäste an der Rezeption ein- und ausgecheckt",2,3,2],["Reservierungen bearbeitet",1.5,3,2],["Telefonate und E-Mails beantwortet",1,2,2],["Rechnungen erstellt und kassiert",1,2,2],
+    ["Im Restaurant serviert",2.5,2,2],
+    ["Tagung vorbereitet und betreut",3,2,3],["Angebote für Gruppen erstellt",1.5,1,3],["Tagesabschluss gemacht",1,1,3],["Zimmerbelegung geplant",1,1,3]]},
+  kueche:{name:"Fachkraft Küche",rest:["Küche gereinigt und aufgeräumt","Küche und Kühlhaus gründlich gereinigt"],
+    jahre:["Mise en place, Grundtechniken, Hygiene","Speisen zubereiten, Ausgabe, Lager"],arbeiten:[
+    ["Mise en place vorbereitet",2,4,1],["Gemüse geputzt und geschnitten",2,4,1],["Ware angenommen und eingelagert",1,2,1],["Temperaturen nach HACCP dokumentiert",.5,2,1],
+    ["Salate und Dressings zubereitet",1.5,2,1],["Geschirr und Geräte gereinigt",1,2,1],
+    ["Beilagen und Gemüse zubereitet",2,3,2],["Essensausgabe betreut",2,2,2],["Suppen und Eintöpfe gekocht",1.5,2,2],["Lagerbestand kontrolliert",1,1,2]]}
 };
 const beruf=()=>BERUFE[einst.beruf]||BERUFE.kfz;
 const lehrjahrPool=()=>{const j=+einst.lehrjahr||1;return beruf().arbeiten.filter(t=>t[3]<=j).map(t=>[t[0],t[1],t[2]*(t[3]===j?3:1)])};
@@ -724,7 +840,7 @@ $("denken").onclick=wocheAusdenken;
 
 /* ---------- Einstellungen ---------- */
 function einstSpeichern(){store("einst",einst)}
-$("eSchule").innerHTML=DAYS.map(([k,n])=>`<label>${["Montag","Dienstag","Mittwoch","Donnerstag","Freitag"][DAYS.findIndex(d=>d[0]===k)]}<select data-tag="${k}"><option value="">Werkstatt</option><option value="halb">Halber Tag Schule</option><option value="ganz">Ganzer Tag Schule</option></select></label>`).join("");
+$("eSchule").innerHTML=DAYS.map(([k,n])=>`<label>${["Montag","Dienstag","Mittwoch","Donnerstag","Freitag"][DAYS.findIndex(d=>d[0]===k)]}<select data-tag="${k}"><option value="">Betrieb</option><option value="halb">Halber Tag Schule</option><option value="ganz">Ganzer Tag Schule</option></select></label>`).join("");
 $("eSchule").addEventListener("change",e=>{const k=e.target.dataset.tag;if(!k)return;if(e.target.value)einst.schule[k]=e.target.value;else delete einst.schule[k];einstSpeichern()});
 $("eSaison").onchange=e=>{einst.saison=e.target.value;einstSpeichern()};
 $("eUntis").onchange=e=>{einst.untis=e.target.checked;einstSpeichern()};
@@ -733,8 +849,7 @@ $("eBeruf").innerHTML=Object.entries(BERUFE).map(([k,b])=>`<option value="${k}">
 function berufZeigen(){const b=beruf();$("eBeruf").value=einst.beruf&&BERUFE[einst.beruf]?einst.beruf:"kfz";
   if((+einst.lehrjahr||1)>b.jahre.length)einst.lehrjahr=b.jahre.length;
   $("eJahr").innerHTML=b.jahre.map((t,i)=>`<option value="${i+1}">${i+1}. Lehrjahr – ${esc(t)}</option>`).join("");
-  $("eJahr").value=String(einst.lehrjahr||1);$("saisonKarte").hidden=!b.saison;
-  $("eSchule").querySelectorAll('option[value=""]').forEach(o=>o.textContent=einst.beruf&&einst.beruf!=="kfz"?"Betrieb":"Werkstatt")}
+  $("eJahr").value=String(einst.lehrjahr||1);$("saisonKarte").hidden=!b.saison}
 $("eBeruf").onchange=e=>{einst.beruf=e.target.value;berufZeigen();einstSpeichern()};
 function aussehen(){const r=document.documentElement;r.dataset.farbe=einst.farbe||"motorsport";
   let modus=einst.modus||"auto";
@@ -751,10 +866,33 @@ $("zahnrad").onclick=()=>{
   $("eSaison").value=einst.saison;$("eUntis").checked=!!einst.untis;berufZeigen();
   $("eName").value=einst.name||"";$("eBetrieb").value=einst.betrieb||"";
   $("eFarbe").value=einst.farbe||"motorsport";$("eModus").value=einst.modus||"auto";
-  $("untisStatus").textContent=NATIV?"":"Untis geht nur in der Handy-App.";
+  $("eSystem").value=einst.system||"blok";systemZeigen();
+  $("untisStatus").textContent=NATIV?"":"Auf dem iPhone holst du die Themen mit „🏫 Schulthemen holen“ auf der Startseite.";
   schulWahlZeigen(false);
   $("einst").showModal()};
 $("einstZu").onclick=()=>$("einst").close();
+
+/* ---------- Wo wird das Berichtsheft geführt? BLok / Word / Papier ---------- */
+function systemZeigen(){
+  const s=einst.system||"blok";
+  $("wocheAnBlok").parentElement.hidden=s!=="blok";
+  $("exportKarte").hidden=s==="blok";
+  $("wordWoche").hidden=$("wordAlle").hidden=s!=="word";$("papierDruck").hidden=s!=="papier";
+  $("exportTitel").textContent=s==="word"?"Word-Datei":"Ausdrucken";
+  $("exportText").textContent=s==="word"?"Speichere dein Berichtsheft als Word-Datei. Du kannst sie in Word weiter bearbeiten, drucken oder verschicken."
+    :"Drucke die Woche aus oder speichere sie als PDF. Unterschreiben, abheften – fertig.";
+  $("blokWeb").hidden=NATIV;                       // Untis-Knopf brauchen alle im Browser
+  $("webKopieren").hidden=$("webEinfuegen").hidden=s!=="blok";
+  $("blokWebTitel").textContent=s==="blok"?"BLok und Untis":"Untis";
+  $("blokWebText").innerHTML=s==="blok"?'Woche kopieren, BLok in Safari öffnen und dort das Lesezeichen „Berichtsheft-Helfer“ tippen. <a href="iphone.html">So richtest du das ein</a>'
+    :'Schulthemen aus WebUntis holen – über das Lesezeichen „Berichtsheft-Helfer“. <a href="iphone.html">So richtest du das ein</a>';
+  $("eSystemInfo").textContent=s==="blok"?"Die App trägt deine Wochen in BLok ein und holt sie von dort."
+    :s==="word"?"Unten auf der Startseite gibt es dann „Diese Woche als Word“ und „Alle Wochen als Word“.":"Unten auf der Startseite gibt es dann „Drucken / PDF“.";
+  render();
+}
+function mitBlok(){return (einst.system||"blok")==="blok"}
+$("eSystem").onchange=e=>{einst.system=e.target.value;einstSpeichern();systemZeigen()};
+$("papierDruck").onclick=()=>$("drucken").click();
 
 /* ---------- BLok im Browser / iPhone: über die Zwischenablage und das Lesezeichen „Berichtsheft-Helfer“ ---------- */
 if(!NATIV)$("blokWeb").hidden=false;
@@ -880,6 +1018,7 @@ $("dictText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.
 const _render=render;render=function(){_render();fillDaySelect()};
 
 load();
+systemZeigen();
 aussehen();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
