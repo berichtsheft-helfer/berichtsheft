@@ -97,6 +97,9 @@ main{max-width:760px;grid-template-columns:minmax(0,1fr)}
 .vs button{min-height:36px;font-size:14px}
 .vs [data-nein]{border-color:var(--akzent)}
 .wocheBlok{margin:0 0 10px}
+.exportStand{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:10px 12px;border:2px dashed var(--akzent);border-radius:10px;font-weight:600}
+.exportStand[hidden]{display:none}
+.exportStand span{flex:1 1 200px}
 .tools .anblok{border-color:var(--akzent)}
 #druck{display:none}
 @media print{
@@ -189,6 +192,7 @@ try{const e=JSON.parse(localStorage.getItem("bh-einst")||"{}");document.document
     <div class="btns">
       <button id="wordWoche" class="go">📄 Diese Woche als Word</button>
       <button id="wordAlle">📚 Alle Wochen als Word</button>
+      <button id="wordGeaendert">🔄 Nur geänderte Wochen als Word</button>
       <button id="papierDruck" class="go">🖨 Diese Woche drucken / PDF</button>
     </div>
     <div class="status" id="exportStatus" aria-live="polite"></div>
@@ -211,6 +215,7 @@ try{const e=JSON.parse(localStorage.getItem("bh-einst")||"{}");document.document
   <section class="sheet" aria-label="Wochenblatt">
     <div class="sheetHead"><h2 id="sheetTitle">Ausbildungsnachweis</h2><span id="saveState">Auf diesem Gerät gespeichert</span></div>
     <div class="btns wocheBlok"><button id="wocheAnBlok" class="go">⇪ Woche an BLok schicken</button></div>
+    <div class="exportStand" id="exportStand" hidden><span id="exportStandText"></span><button id="exportNeu" class="go"></button></div>
     <div id="days"></div>
   </section>
   </div>
@@ -351,8 +356,8 @@ function blank(){const o={};DAYS.forEach(([k])=>o[k]={ort:k==="mi"?"Berufsschule
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("bh-"+k)||"null");localStorage.setItem("bh-"+k,JSON.stringify(v));return true}catch(e){return null}}
 
 let mon=mondayOf(new Date()),week=null,history=[],neinTag=null;
-function load(){week=store(keyOf(mon))||blank();history=[];neinTag=null;render()}
-function save(){const ok=store(keyOf(mon),week);$("saveState").textContent=ok?"Auf diesem Gerät gespeichert":"Speichern nicht möglich (privater Modus?)"}
+function load(){week=store(keyOf(mon))||blank();history=[];neinTag=null;render();if(typeof standZeigen==="function")standZeigen()}
+function save(){const ok=store(keyOf(mon),week);$("saveState").textContent=ok?"Auf diesem Gerät gespeichert":"Speichern nicht möglich (privater Modus?)";if(typeof standZeigen==="function")standZeigen()}
 function change(fn){history.push(JSON.stringify(week));if(history.length>30)history.shift();fn();save();render()}
 function dayMin(d){return d.status==="Anwesend"?d.rows.reduce((a,r)=>a+parseH(r[1]),0):(d.status==="Abwesend"?0:480)}
 function render(){
@@ -439,6 +444,7 @@ function druckBlatt(){
 }
 $("drucken").onclick=()=>{
   druckBlatt();$("einst").close();
+  exportMerken("papier",[[keyOf(mon),week]]);standZeigen();
   const [y,w]=isoWeek(mon);
   if(NATIV&&window.BerichtsheftApp.drucken){window.BerichtsheftApp.drucken("Berichtsheft_KW"+pad(w)+"_"+y);return}
   setTimeout(()=>window.print(),100);
@@ -504,15 +510,32 @@ async function binaerSpeichern(name,bytes,mime){
     try{await navigator.share({files:[datei]});return "geteilt"}catch(x){if(x.name==="AbortError")return "abgebrochen"}}
   const a=document.createElement("a");a.href=URL.createObjectURL(datei);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return "in Downloads"}
 const DOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-$("wordWoche").onclick=async()=>{const [y,w]=isoWeek(mon);
-  const wo=await binaerSpeichern("Berichtsheft_KW"+pad(w)+"_"+y+".docx",wordDatei([[week,mon]]),DOCX);
-  $("exportStatus").textContent=wo==="abgebrochen"?"":wo==="geteilt"?"Fertig. Wähle „In Dateien sichern“ oder öffne sie direkt in Word.":"Word-Datei gespeichert ("+wo+").";};
-$("wordAlle").onclick=async()=>{
-  const wochen=Object.keys(localStorage).map(k=>(k.match(/^bh-(\d{4}-\d\d)$/)||[])[1]).filter(Boolean).sort()
-    .map(k=>[store(k),wocheMontag(k)]).filter(([w])=>wocheHatInhalt(w));
-  if(!wochen.length){$("exportStatus").textContent="Es ist noch keine Woche ausgefüllt.";return}
-  const wo=await binaerSpeichern("Berichtsheft_alle_Wochen.docx",wordDatei(wochen),DOCX);
-  $("exportStatus").textContent=wo==="abgebrochen"?"":wochen.length+" Wochen in einer Word-Datei"+(wo==="geteilt"?". Wähle „In Dateien sichern“ oder öffne sie in Word.":" gespeichert ("+wo+").");};
+/* Merken, welcher Stand einer Woche zuletzt als Word gespeichert / gedruckt wurde → Hinweis „Geändert“ */
+function fingerabdruck(w){return JSON.stringify(DAYS.map(([k])=>{const d=w[k]||{};return [d.ort,d.status,(d.rows||[]).filter(r=>r[0].trim()).map(r=>[r[0].trim(),fmtH(parseH(r[1]))])]}))}
+function exportMerken(art,liste){const e=store("export")||{};for(const [k,w] of liste){e[k]=e[k]||{};e[k][art]=fingerabdruck(w)}store("export",e)}
+function wocheVeraltet(art,k,w){const e=(store("export")||{})[k];return !!(e&&e[art]&&e[art]!==fingerabdruck(w))}
+function standZeigen(){
+  const s=einst.system||"blok",box=$("exportStand");
+  if(s==="blok"||!week||!wocheVeraltet(s,keyOf(mon),week)){box.hidden=true;return}
+  $("exportStandText").textContent=s==="word"?"✏ Geändert – die Word-Datei dieser Woche ist nicht mehr aktuell.":"✏ Geändert seit dem Drucken – bitte neu drucken.";
+  $("exportNeu").textContent=s==="word"?"📄 Neu als Word":"🖨 Neu drucken";box.hidden=false}
+$("exportNeu").onclick=()=>((einst.system||"blok")==="word"?$("wordWoche"):$("drucken")).click();
+function alleWochen(){return Object.keys(localStorage).map(k=>(k.match(/^bh-(\d{4}-\d\d)$/)||[])[1]).filter(Boolean).sort()
+    .map(k=>[k,store(k)]).filter(([,w])=>wocheHatInhalt(w))}
+async function wordExport(liste,name,status){                     // liste: [[key, woche]]
+  const wo=await binaerSpeichern(name,wordDatei(liste.map(([k,w])=>[w,wocheMontag(k)])),DOCX);
+  if(wo==="abgebrochen"){$("exportStatus").textContent="";return}
+  if(wo){exportMerken("word",liste);standZeigen()}
+  $("exportStatus").textContent=!wo?"Speichern hat nicht geklappt.":status+(wo==="geteilt"?" Wähle „In Dateien sichern“ (bei „Ersetzen?“ auf Ersetzen) oder öffne sie in Word.":" Gespeichert ("+wo+").")}
+$("wordWoche").onclick=()=>{const [y,w]=isoWeek(mon);
+  wordExport([[keyOf(mon),week]],"Berichtsheft_KW"+pad(w)+"_"+y+".docx","Word-Datei für KW "+w+" fertig.")};
+$("wordAlle").onclick=()=>{const liste=alleWochen();
+  if(!liste.length){$("exportStatus").textContent="Es ist noch keine Woche ausgefüllt.";return}
+  wordExport(liste,"Berichtsheft_alle_Wochen.docx",liste.length+" Wochen in einer Word-Datei.")};
+$("wordGeaendert").onclick=()=>{const liste=alleWochen().filter(([k,w])=>wocheVeraltet("word",k,w));
+  if(!liste.length){$("exportStatus").textContent="Keine Woche wurde nach dem letzten Speichern geändert. Alles aktuell ✓";return}
+  const kws=liste.map(([k])=>"KW "+(+k.split("-")[1])).join(", ");
+  wordExport(liste,"Berichtsheft_geaendert.docx","Geänderte Wochen ("+kws+") in einer Word-Datei.")};
 /* Spenden: hier deinen eigenen Link eintragen (z. B. https://ko-fi.com/… oder https://paypal.me/…). Leer = Karte bleibt versteckt. */
 const SPENDEN_LINK="";
 if(/^https:\/\//.test(SPENDEN_LINK))$("spendenKarte").hidden=false;
@@ -877,7 +900,7 @@ function systemZeigen(){
   const s=einst.system||"blok";
   $("wocheAnBlok").parentElement.hidden=s!=="blok";
   $("exportKarte").hidden=s==="blok";
-  $("wordWoche").hidden=$("wordAlle").hidden=s!=="word";$("papierDruck").hidden=s!=="papier";
+  $("wordWoche").hidden=$("wordAlle").hidden=$("wordGeaendert").hidden=s!=="word";$("papierDruck").hidden=s!=="papier";
   $("exportTitel").textContent=s==="word"?"Word-Datei":"Ausdrucken";
   $("exportText").textContent=s==="word"?"Speichere dein Berichtsheft als Word-Datei. Du kannst sie in Word weiter bearbeiten, drucken oder verschicken."
     :"Drucke die Woche aus oder speichere sie als PDF. Unterschreiben, abheften – fertig.";
@@ -888,7 +911,7 @@ function systemZeigen(){
     :'Schulthemen aus WebUntis holen – über das Lesezeichen „Berichtsheft-Helfer“. <a href="iphone.html">So richtest du das ein</a>';
   $("eSystemInfo").textContent=s==="blok"?"Die App trägt deine Wochen in BLok ein und holt sie von dort."
     :s==="word"?"Unten auf der Startseite gibt es dann „Diese Woche als Word“ und „Alle Wochen als Word“.":"Unten auf der Startseite gibt es dann „Drucken / PDF“.";
-  render();
+  render();standZeigen();
 }
 function mitBlok(){return (einst.system||"blok")==="blok"}
 $("eSystem").onchange=e=>{einst.system=e.target.value;einstSpeichern();systemZeigen()};
