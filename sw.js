@@ -1,4 +1,4 @@
-const CACHE = "berichtsheft-v2";
+const CACHE = "berichtsheft-v3";
 const FILES = ["./", "index.html", "iphone.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

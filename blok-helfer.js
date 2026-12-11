@@ -148,7 +148,42 @@
     } catch (e) { zeige("Fehler", e.message, [["Schließen", false, () => box.remove()]]); }
   }
 
+  // ---------- WebUntis: Schulthemen holen (nur lesen) ----------
+  function montagISO(wochenZurueck) {
+    const d = new Date(); d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7 * wochenZurueck);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  async function themenHolen(wochenZurueck) {
+    warte("Hole die Schulthemen aus WebUntis …");
+    try {
+      await laden("untis-themen.js", () => typeof window.untisThemen === "function");
+      const daten = await window.untisThemen(montagISO(wochenZurueck));
+      const tage = Object.keys(daten.tage || {});
+      if (!tage.length) return zeige("Keine Schulstunden", "In der Woche ab " + daten.von + " habe ich keinen Unterricht gefunden.", [["Schließen", false, () => box.remove()]]);
+      const NAMEN = { mo: "Mo", di: "Di", mi: "Mi", do: "Do", fr: "Fr" };
+      const liste = tage.map(k => NAMEN[k] + ": " + daten.tage[k].map(z => z[0] + " (" + z[1] + ")").join(", ")).join("\n");
+      const text = "BERICHTSHEFT-UNTIS " + JSON.stringify(daten);
+      zeige("Schulthemen ab " + daten.von, liste + "\n\nTippe auf „Kopieren“. Dann in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen – das nimmt auch die Schulthemen.",
+        [["Kopieren", true, async () => {
+          const ok = await schreibenAblage(text);
+          zeige(ok ? "Kopiert ✓" : "Kopieren ging nicht", ok ? "Jetzt in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen." : "Bitte nochmal versuchen.",
+            [["Schließen", false, () => box.remove()]]);
+        }]]);
+    } catch (e) {
+      zeige("Hat nicht geklappt", /angemeldet/.test(e.message) ? "Du bist in WebUntis nicht angemeldet. Melde dich an und tippe dann nochmal auf das Lesezeichen."
+        : e.message + "\n\nMelde dich in WebUntis neu an und tippe dann nochmal auf das Lesezeichen.", [["Schließen", false, () => box.remove()]]);
+    }
+  }
+
   // ---------- Start ----------
+  if (/webuntis/i.test(location.host)) {
+    zeige("Berichtsheft-Helfer (WebUntis)", "Welche Woche sollen die Schulthemen holen?", [
+      ["Diese Woche", true, () => themenHolen(0)],
+      ["Letzte Woche", false, () => themenHolen(1)],
+    ]);
+    return;
+  }
   if (!seitePruefen()) return;
   zeige("Berichtsheft-Helfer", "Was möchtest du machen?", [
     ["Woche eintragen (App → BLok)", true, eintragenStart],

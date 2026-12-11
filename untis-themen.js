@@ -7,7 +7,9 @@ async function untisThemen(montagISO) {
   const basis = location.pathname.startsWith("/WebUntis") || location.host.includes("webuntis") ? "/WebUntis" : "";
   const tokenAntwort = await fetch(basis + "/api/token/new", { credentials: "include" });
   if (!tokenAntwort.ok) throw new Error("Nicht bei WebUntis angemeldet. Bitte erst anmelden.");
-  const kopf = { Authorization: "Bearer " + (await tokenAntwort.text()) };
+  const token = (await tokenAntwort.text()).trim();
+  if (!token || /[\s<>"]/.test(token) || token.length > 4000) throw new Error("Nicht bei WebUntis angemeldet. Bitte erst anmelden.");
+  const kopf = { Authorization: "Bearer " + token };
   const holen = async url => {
     const r = await fetch(basis + url, { headers: kopf, credentials: "include" });
     if (!r.ok) throw new Error("WebUntis antwortet nicht (" + r.status + ")");

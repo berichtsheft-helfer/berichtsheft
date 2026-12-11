@@ -783,13 +783,16 @@ $("webKopieren").onclick=async()=>{
     +(offen.length?" Achtung: "+offen.join(", ")+" ist noch gelb (Vorschlag) und wird erst nach „Passt ✓“ eingetragen.":""):"Kopieren hat nicht geklappt. Versuch es nochmal.";
 };
 function webUebernehmen(text){
+  if(/BERICHTSHEFT-UNTIS/.test(text)){let d=null;try{d=JSON.parse(text.slice(text.indexOf("{")))}catch(x){}
+    if(!d||!d.tage){$("webStatus").textContent="Die Schulthemen sind nicht vollständig angekommen. Bitte in WebUntis nochmal kopieren.";return false}
+    $("webStatus").textContent=String(window.schulthemenUebernehmen(d)).replace(/\n+/g," ")+" Bitte kurz prüfen.";return true}
   const i=text.indexOf("[");let wochen=null;
   try{if(i>=0)wochen=JSON.parse(text.slice(i))}catch(x){}
   if(!/BERICHTSHEFT-BLOK/.test(text)||!Array.isArray(wochen)){$("webStatus").textContent="Das sind keine Wochen aus BLok. Tippe in BLok zuerst auf das Lesezeichen „Berichtsheft-Helfer“ → „In App holen“ → „Kopieren“.";return false}
   $("webStatus").textContent=window.ausBlokUebernehmen(wochen).replace(/\n+/g," ");return true}
 $("webEinfuegen").onclick=async()=>{
   let text="";try{text=await navigator.clipboard.readText()}catch(x){}
-  if(text&&/BERICHTSHEFT-BLOK/.test(text)){webUebernehmen(text);return}
+  if(text&&/BERICHTSHEFT-(BLOK|UNTIS)/.test(text)){webUebernehmen(text);return}
   $("webFeld").hidden=false;$("webText").value="";$("webText").focus();
   $("webStatus").textContent="Tippe lange ins Feld, dann auf „Einsetzen“ und auf „Übernehmen“.";
 };
