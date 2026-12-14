@@ -935,15 +935,25 @@ async function anBlokSchicken(aendern){
   const st=$("webStatus")&&!$("blokWeb").hidden?$("webStatus"):$("dictStatus");
   st.textContent=!ok?"Kopieren hat nicht geklappt. Versuch es nochmal."
     :(aendern?namen(aendern)+" kopiert. Jetzt BLok in Safari öffnen und das Lesezeichen „Berichtsheft-Helfer“ tippen – er ändert "+namen(aendern)+" in BLok."
-      :"Woche ab "+d.von+" kopiert. Jetzt BLok in Safari öffnen und das Lesezeichen „Berichtsheft-Helfer“ tippen.");
+      :"Woche ab "+d.von+" kopiert. BLok öffnet sich gleich – dort über 📖 das Lesezeichen „Berichtsheft-Helfer“ tippen.");
   if(st===$("webStatus"))st.scrollIntoView({block:"nearest"});
+  if(ok)blokOeffnen();
+}
+/* Nach dem Kopieren gleich BLok öffnen – auf dem iPhone in echtem Safari (dort ist das Lesezeichen) */
+function blokOeffnen(){
+  const url="https://www.online-ausbildungsnachweis.de/blok/report";
+  const iosApp=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+  if(iosApp&&/iP(hone|ad|od)/.test(navigator.userAgent))setTimeout(()=>{location.href="x-safari-"+url},1500);
+  else if(/iP(hone|ad|od)/.test(navigator.userAgent))setTimeout(()=>{location.href=url},1500);
+  else window.open(url,"_blank");
 }
 $("wocheAnBlok").onclick=()=>anBlokSchicken(null);
 $("webKopieren").onclick=async()=>{
   const d=blokDaten(week,mon),offen=DAYS.filter(([k])=>d.tage[k].vorschlag).map(([,n])=>n);
   const ok=await inAblage("BERICHTSHEFT-WOCHE "+JSON.stringify(d));
-  $("webStatus").textContent=ok?"Woche ab "+d.von+" kopiert. Jetzt BLok in Safari öffnen, zur Woche gehen und das Lesezeichen „Berichtsheft-Helfer“ tippen."
+  $("webStatus").textContent=ok?"Woche ab "+d.von+" kopiert. BLok öffnet sich gleich – dort zur Woche gehen und über 📖 das Lesezeichen „Berichtsheft-Helfer“ tippen."
     +(offen.length?" Achtung: "+offen.join(", ")+" ist noch gelb (Vorschlag) und wird erst nach „Passt ✓“ eingetragen.":""):"Kopieren hat nicht geklappt. Versuch es nochmal.";
+  if(ok)blokOeffnen();
 };
 function webUebernehmen(text){
   if(/BERICHTSHEFT-UNTIS/.test(text)){let d=null;try{d=JSON.parse(text.slice(text.indexOf("BERICHTSHEFT-UNTIS")+18).trim())}catch(x){}
@@ -960,7 +970,7 @@ $("webEinfuegen").onclick=async()=>{
   let text="";try{text=await navigator.clipboard.readText()}catch(x){}
   if(text&&/BERICHTSHEFT-(BLOK|UNTIS)/.test(text)){webUebernehmen(text);return}
   $("webFeld").hidden=false;$("webText").value="";$("webText").focus();
-  $("webStatus").textContent="Tippe lange ins Feld, dann auf „Einsetzen“ und auf „Übernehmen“.";
+  $("webStatus").textContent="Tippe lange ins Feld und dann auf „Einsetzen“ – der Rest geht von allein.";
 };
 /* Welche Wochen brauchen noch Schulthemen? Ab der letzten Woche, in der an einem Schultag schon echte Themen stehen, bis heute. */
 function fehlendeSchulWochen(){
@@ -986,6 +996,8 @@ $("webThemen").onclick=async()=>{
 };
 $("themenEinfuegen").onclick=()=>{$("themenZurueck").hidden=true;$("webEinfuegen").click()};
 $("webUebernehmen").onclick=()=>{if(webUebernehmen($("webText").value))$("webFeld").hidden=true};
+/* Sobald eingesetzt wurde, gleich übernehmen – kein extra Tippen auf „Übernehmen“ nötig */
+$("webText").addEventListener("input",()=>{const v=$("webText").value;if(/BERICHTSHEFT-(BLOK|UNTIS)/.test(v)&&/[\]}]\s*$/.test(v)&&webUebernehmen(v))$("webFeld").hidden=true});
 $("webAbbr").onclick=()=>{$("webFeld").hidden=true;$("webStatus").textContent=""};
 
 /* ---------- Schule wählen (Untis) ---------- */

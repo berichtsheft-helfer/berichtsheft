@@ -1,5 +1,5 @@
-const CACHE = "berichtsheft-v6";
-const FILES = ["./", "index.html", "iphone.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "berichtsheft-v7";
+const FILES = ["./", "index.html", "iphone.html", "anleitung.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

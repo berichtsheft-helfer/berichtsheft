@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Berichtsheft – Video-Anleitung</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--rot:#e8352b;--band:#1c1c1f}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;background:#111;color:#eee}
+header{background:var(--band);padding:14px 16px 10px;text-align:center}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;color:#aaa;font-size:14px}
+main{max-width:520px;margin:0 auto;padding:10px 12px 30px}
+.kopierBox{background:#1d1d20;border-radius:14px;padding:12px;margin-bottom:10px;text-align:center}
+.knopf{display:block;width:100%;padding:13px;border-radius:11px;border:0;background:var(--rot);color:#fff;font:600 17px inherit;font-family:inherit;cursor:pointer}
+.ok{color:#6fd39b;font-weight:600;min-height:1.4em;margin-top:6px;font-size:15px}
+.schritt{text-align:center;font-weight:700;color:#ff8a80;font-size:14px;letter-spacing:.3px}
+.cap{text-align:center;font-size:19px;font-weight:600;min-height:3.1em;margin:4px 0 10px;display:flex;align-items:center;justify-content:center}
+/* Handy */
+.handy{position:relative;width:min(300px,86vw,max(220px,calc((100svh - 370px) * .484)));aspect-ratio:300/620;margin:0 auto;border:10px solid #2c2c30;border-radius:44px;background:#fff;overflow:hidden;box-shadow:0 10px 40px #0008}
+.handy:before{content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);width:34%;height:22px;background:#000;border-radius:14px;z-index:9}
+.screen{position:absolute;inset:0;color:#111;font-size:13px;animation:rein .35s ease}
+@keyframes rein{from{opacity:.3}to{opacity:1}}
+.seite{position:absolute;left:0;right:0;top:0;bottom:17%;padding:44px 14px 0;overflow:hidden;background:#fff}
+.leiste{position:absolute;left:0;right:0;bottom:0;height:17%;background:#f6f6f7;border-top:1px solid #ddd;padding:6px 10px 0}
+.adr{background:#e6e6ea;border-radius:10px;text-align:center;padding:6px;font-size:12px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icons{display:flex;justify-content:space-around;margin-top:8px;font-size:20px;color:#0a7aff}
+.icons span{width:20%;text-align:center}
+.blatt{position:absolute;left:0;right:0;bottom:0;background:#f2f2f7;border-radius:16px 16px 0 0;padding:12px;box-shadow:0 -4px 20px #0003;animation:hoch .35s ease}
+@keyframes hoch{from{transform:translateY(40%)}to{transform:none}}
+.zeile{background:#fff;padding:11px 12px;border-bottom:1px solid #e4e4e8;display:flex;justify-content:space-between;align-items:center}
+.zeile:first-child{border-radius:10px 10px 0 0}.zeile:last-child{border-radius:0 0 10px 10px;border-bottom:0}
+.gruppe{margin:8px 0}
+.navi{display:flex;justify-content:space-between;align-items:center;padding:0 2px 8px;font-size:14px}
+.navi b{font-size:15px}
+.blau{color:#0a7aff}
+.feld{background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:13px;word-break:break-all;display:flex;justify-content:space-between;gap:6px}
+.feld i{font-style:normal;color:#aaa}
+.cursor{display:inline-block;width:2px;height:1em;background:#0a7aff;vertical-align:middle;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
+.bubble{position:absolute;background:#2c2c2e;color:#fff;border-radius:8px;padding:7px 12px;font-size:13px;animation:rein .3s}
+.menu{position:absolute;background:#fff;border-radius:12px;box-shadow:0 6px 30px #0005;width:62%;overflow:hidden;animation:rein .3s}
+.menu div{padding:10px 12px;border-bottom:1px solid #eee}
+.hl{background:#e8f1ff}
+.helfer{position:absolute;right:8px;bottom:19%;width:78%;background:#222;color:#fff;border-radius:12px;padding:10px;font-size:12px;box-shadow:0 6px 20px #0006;animation:rein .3s}
+.helfer button{display:block;width:100%;margin-top:6px;padding:7px;border-radius:8px;border:0;font:600 12px inherit;font-family:inherit}
+.hr{background:var(--rot);color:#fff}.hg{background:#444;color:#fff}
+.tabelle{border:1px solid #ccc;border-radius:6px;font-size:11px}
+.tabelle div{padding:5px 6px;border-bottom:1px solid #eee}
+.home{position:absolute;inset:0;background:linear-gradient(160deg,#3a6fd8,#7b3fc4);padding:60px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;align-content:start}
+.app{text-align:center;color:#fff;font-size:10px}
+.app div{width:48px;height:48px;border-radius:12px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#fff3}
+.finger{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#ff3b3088;border:3px solid #fff;z-index:20;pointer-events:none;animation:tipp .9s ease}
+@keyframes tipp{0%{transform:scale(1.8);opacity:0}40%{transform:scale(1);opacity:1}60%{transform:scale(.8)}100%{transform:scale(1)}}
+.finger.lang:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid #ff3b30;animation:ring 1.4s ease-out infinite}
+@keyframes ring{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
+.steuer{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.steuer button{flex:1;max-width:120px;padding:11px;border-radius:10px;border:0;background:#333;color:#fff;font:600 16px inherit;font-family:inherit;cursor:pointer}
+.punkte{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.punkte button{width:30px;height:30px;border-radius:50%;border:0;background:#333;color:#ccc;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.punkte button.an{background:var(--rot);color:#fff}
+.tipp{background:#1d1d20;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:15px}
+.tipp b{color:#ff8a80}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Berichtsheft-Helfer einrichten</h1>
+  <p>Video-Anleitung fürs iPhone – einfach zuschauen und nachmachen</p>
+</header>
+<main>
+  <div class="kopierBox">
+    <button class="knopf" id="kopieren">📋 Code kopieren</button>
+    <div class="ok" id="kopiertOk" aria-live="polite">Tippe zuerst hier – dann das Video nachmachen.</div>
+  </div>
+
+  <div class="schritt" id="schritt"></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+  <div class="handy"><div id="screen" class="screen"></div></div>
+
+  <div class="steuer">
+    <button id="zurueck" aria-label="Zurück">◀</button>
+    <button id="play" aria-label="Pause">⏸</button>
+    <button id="vor" aria-label="Weiter">▶</button>
+  </div>
+  <div class="punkte" id="punkte"></div>
+
+  <div class="tipp">
+    <p style="margin:0 0 8px"><b>Kein Buch-Symbol 📖 unten in Safari?</b><br>Dann zuerst Schritt 1 machen: Einstellungen → Apps → Safari → bei „Tabs“ auf <b>„Unten“</b> stellen.</p>
+    <p style="margin:0"><b>Wichtig:</b> Das Lesezeichen immer über das <b>Buch-Symbol 📖</b> öffnen – nicht oben in die Adresszeile tippen. Sonst passiert nichts.</p>
+  </div>
+</main>
+<script>
+const basis = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
+const code = "javascript:(function(){var s=document.createElement('script');s.src='" + basis + "blok-helfer.js?t='+Date.now();document.body.appendChild(s)})();";
+
+document.getElementById("kopieren").onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(code); ok = true; } catch (e) {
+    const t = document.createElement("textarea"); t.value = code; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, code.length); try { ok = document.execCommand("copy"); } catch (x) {} t.remove();
+  }
+  document.getElementById("kopiertOk").textContent = ok ? "✓ Code kopiert! Jetzt das Video ab Schritt 3 nachmachen." : "Kopieren ging nicht – bitte nochmal tippen.";
+};
+
+/* ---------- Bausteine für die Bildschirme ---------- */
+const leiste = (adr, z) => `<div class="leiste"><div class="adr">🔒 ${adr}</div><div class="icons"><span>‹</span><span>›</span><span${z === "teilen" ? ' class="ziel"' : ""}>⬆︎</span><span${z === "buch" ? ' class="ziel"' : ""}>📖</span><span>⧉</span></div></div>`;
+const safari = (seite, adr, extra = "", z = "") => `<div class="seite">${seite}</div>${leiste(adr, z)}${extra}`;
+const irgendwas = `<h3 style="margin:6px 0">Beliebige Seite</h3><p style="color:#666">Egal welche Seite – zum Beispiel google.de.</p><div style="height:90px;background:#eee;border-radius:8px"></div>`;
+const blok = `<div style="background:#1b4f8a;color:#fff;margin:-44px -14px 8px;padding:44px 12px 8px;font-weight:700">BLok · Berichtsheft</div>
+  <div class="tabelle"><div><b>KW 50</b> · 07.12.–13.12.</div><div>Mo · Betrieb · 8:00</div><div>Di · Betrieb · 8:00</div><div>Mi · Schule · 6:00</div><div>Do · Betrieb · 8:00</div><div>Fr · Betrieb · 6:00</div></div>`;
+const lesezeichenListe = (hl = "") => `<div class="blatt" style="top:22%"><div class="navi"><span></span><b>Lesezeichen</b><span class="blau">Fertig</span></div>
+  <div class="gruppe"><div class="zeile">⭐ Favoriten <span>›</span></div><div class="zeile">📖 Leseliste <span>›</span></div><div class="zeile ${hl}">📘 Berichtsheft-Helfer</div></div>
+  <div style="text-align:right;margin-top:40px" class="blau">Bearbeiten</div></div>`;
+const teilen = `<div class="blatt"><div class="navi"><b>Teilen</b><span class="blau">✕</span></div>
+  <div class="gruppe"><div class="zeile">Kopieren <span>⧉</span></div><div class="zeile">Zur Leseliste <span>👓</span></div><div class="zeile hl">Lesezeichen hinzufügen <span>📖</span></div><div class="zeile">Zum Home-Bildschirm <span>⊞</span></div></div></div>`;
+const zz = (b, z) => b ? ` class="${z || ""} ziel"` : (z ? ` class="${z}"` : "");
+const neuLZ = (name, z) => `<div class="blatt" style="top:12%"><div class="navi"><span class="blau">Abbrechen</span><b>Lesezeichen</b><span class="blau"><b${zz(z === "sichern")}>Sichern</b></span></div>
+  <div class="feld"><span${zz(z === "name")}>${name}</span><i>ⓧ</i></div><div class="feld" style="color:#888">www.google.de</div><div class="feld">Ort: Favoriten ›</div></div>`;
+const bearbeiten = (adresse, z, bubble = "") => `<div class="blatt" style="top:12%"><div class="navi"><span class="blau">‹ Zurück</span><b>Bearbeiten</b><span class="blau"><b${zz(z === "fertig")}>Fertig</b></span></div>
+  <div class="feld">Berichtsheft-Helfer<i>ⓧ</i></div><div class="feld" style="border:2px solid #0a7aff"><span${zz(z === "feld")} style="flex:1">${adresse}</span><i${zz(z === "x")}>ⓧ</i></div>${bubble}</div>`;
+const einstellungen = (titel, zeilen) => `<div style="position:absolute;inset:0;background:#f2f2f7;padding:48px 12px 0"><div class="navi"><span class="blau">‹</span><b>${titel}</b><span></span></div><div class="gruppe">${zeilen}</div></div>`;
+const helfer = inhalt => `<div class="helfer">${inhalt}</div>`;
+const appSeite = status => `<div style="position:absolute;inset:0;background:#f2f2f2;padding:44px 12px">
+  <div style="background:#1c1c1f;color:#fff;margin:-44px -12px 10px;padding:44px 12px 10px;font-weight:700">Berichtsheft</div>
+  <div style="background:#fff;border-radius:10px;padding:10px"><b>BLok im Browser</b><br><span style="color:#666;font-size:12px">Wochen aus BLok holen oder eintragen</span>
+  <button style="display:block;width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;background:#444;color:#fff;font-weight:600">📋 Woche für BLok kopieren</button>
+  <button style="display:block;width:100%;margin-top:6px;padding:8px;border:0;border-radius:8px;background:#e8352b;color:#fff;font-weight:600" class="ziel">📥 Aus BLok einfügen</button>
+  <div style="color:#1d7a46;font-weight:600;margin-top:6px;min-height:1.2em">${status}</div></div></div>`;
+const kurzCode = code.slice(0, 64) + "…";
+
+/* ---------- Das „Video“: Schritte mit Bildern ---------- */
+const SCHRITTE = [
+  { titel: "Safari einstellen (nur wenn kein 📖 da ist)", bilder: [
+    { cap: "Öffne die App „Einstellungen“ und tippe auf „Apps“.", scr: einstellungen("Einstellungen", `<div class="zeile">✈️ Flugmodus</div><div class="zeile">📶 WLAN</div><div class="zeile hl">🧩 Apps <span>›</span></div>`), tap: true },
+    { cap: "Tippe auf „Safari“.", scr: einstellungen("Apps", `<div class="zeile">📷 Kamera</div><div class="zeile hl">🧭 Safari <span>›</span></div><div class="zeile">💬 WhatsApp</div>`), tap: true },
+    { cap: "Bei „Tabs“: tippe auf „Unten“. Jetzt hast du das Buch-Symbol 📖.", scr: einstellungen("Safari", `<div class="zeile"><b>TABS</b></div><div class="zeile hl">Unten <span class="blau">✓</span></div><div class="zeile">Oben</div><div class="zeile">Kompakt</div>`), tap: true },
+  ]},
+  { titel: "Code kopieren", bilder: [
+    { cap: "Öffne diese Anleitung in Safari und tippe oben auf „📋 Code kopieren“.", scr: safari(`<div style="background:#e8352b;color:#fff;border-radius:10px;padding:12px;text-align:center;font-weight:700;margin-top:20px" class="ziel">📋 Code kopieren</div>`, "berichtsheft-helfer.github.io"), tap: true },
+    { cap: "Es steht „✓ Code kopiert!“ – der Code ist jetzt im Handy gespeichert.", scr: safari(`<div style="background:#e8352b;color:#fff;border-radius:10px;padding:12px;text-align:center;font-weight:700;margin-top:20px">📋 Code kopieren</div><p style="color:#1d7a46;font-weight:700;text-align:center">✓ Code kopiert!</p>`, "berichtsheft-helfer.github.io") },
+  ]},
+  { titel: "Lesezeichen anlegen", bilder: [
+    { cap: "Tippe unten auf „Teilen“ (Viereck mit Pfeil nach oben).", scr: safari(irgendwas, "google.de", "", "teilen"), tap: true },
+    { cap: "Tippe auf „Lesezeichen hinzufügen“.", scr: safari(irgendwas, "google.de", teilen), tap: true },
+    { cap: "Tippe beim Namen auf ⓧ und schreibe: Berichtsheft-Helfer", scr: safari(irgendwas, "google.de", neuLZ(`Berichtsheft-Helfer<span class="cursor"></span>`, "name")), tap: true },
+    { cap: "Tippe oben rechts auf „Sichern“.", scr: safari(irgendwas, "google.de", neuLZ("Berichtsheft-Helfer", "sichern")), tap: true },
+  ]},
+  { titel: "Code ins Lesezeichen einfügen", bilder: [
+    { cap: "Tippe unten auf das Buch-Symbol 📖.", scr: safari(irgendwas, "google.de", "", "buch"), tap: true },
+    { cap: "Halte „Berichtsheft-Helfer“ lange gedrückt …", scr: safari(irgendwas, "google.de", lesezeichenListe("hl")), tap: true, lang: true },
+    { cap: "… und tippe auf „Bearbeiten“.", scr: safari(irgendwas, "google.de", lesezeichenListe() + `<div class="menu" style="left:19%;top:57%"><div>Kopieren</div><div class="hl">✏️ Bearbeiten</div><div style="color:#e00">Löschen</div></div>`), tap: true },
+    { cap: "Unten steht die Adresse. Tippe dort auf ⓧ – die Adresse ist jetzt leer.", scr: safari(irgendwas, "", bearbeiten("https://www.google.de/", "x")), tap: true },
+    { cap: "Halte das leere Adress-Feld lange gedrückt …", scr: safari(irgendwas, "", bearbeiten(`<span class="cursor"></span>`, "feld")), tap: true, lang: true },
+    { cap: "… und tippe auf „Einsetzen“.", scr: safari(irgendwas, "", bearbeiten(`<span class="cursor"></span>`, "", `<div class="bubble ziel" style="left:20%;top:24%">Einsetzen</div>`)), tap: true },
+    { cap: "Die Adresse fängt jetzt mit „javascript:“ an. Tippe oben auf „Fertig“. ✓", scr: safari(irgendwas, "", bearbeiten(kurzCode, "fertig")), tap: true },
+  ]},
+  { titel: "Wochen aus BLok holen", bilder: [
+    { cap: "Öffne BLok in Safari, melde dich an und geh auf „Berichtsheft“.", scr: safari(blok, "online-ausbildungsnachweis.de") },
+    { cap: "Tippe unten auf das Buch-Symbol 📖 – NICHT in die Adresszeile!", scr: safari(blok, "online-ausbildungsnachweis.de", "", "buch"), tap: true },
+    { cap: "Tippe auf „Berichtsheft-Helfer“ (nur einmal kurz).", scr: safari(blok, "online-ausbildungsnachweis.de", lesezeichenListe("hl")), tap: true },
+    { cap: "Unten erscheint ein schwarzes Fenster. Tippe auf „Alle Wochen in App holen“.", scr: safari(blok, "online-ausbildungsnachweis.de", helfer(`<b>Berichtsheft-Helfer</b><br>Was möchtest du machen?<button class="hg">Woche eintragen (App → BLok)</button><button class="hg">Diese Woche in App holen</button><button class="hg ziel" style="outline:2px solid #ff3b30">Alle Wochen in App holen</button>`)), tap: true },
+    { cap: "Kurz warten. Dann auf „Kopieren“ tippen.", scr: safari(blok, "online-ausbildungsnachweis.de", helfer(`<b>Gelesen: 15 Wochen</b><br>31.08. bis 07.12.<button class="hr ziel">Kopieren</button>`)), tap: true },
+    { cap: "„Kopiert ✓“ – fertig in BLok.", scr: safari(blok, "online-ausbildungsnachweis.de", helfer(`<b>Kopiert ✓</b><br>Jetzt in der Berichtsheft-App auf „📥 Aus BLok einfügen“ tippen.<button class="hg">Schließen</button>`)) },
+  ]},
+  { titel: "In die App einfügen", bilder: [
+    { cap: "Geh auf den Home-Bildschirm und öffne die Berichtsheft-App.", scr: `<div class="home"><div class="app"><div>📷</div>Kamera</div><div class="app"><div>🧭</div>Safari</div><div class="app"><div>💬</div>WhatsApp</div><div class="app ziel"><div style="background:#e8352b">📘</div>Berichtsheft</div></div>`, tap: true },
+    { cap: "Tippe auf „📥 Aus BLok einfügen“.", scr: appSeite(""), tap: true },
+    { cap: "Fertig! Alle Wochen sind jetzt in der App. 🎉", scr: appSeite("✓ 15 Wochen aus BLok übernommen") },
+  ]},
+];
+
+/* ---------- Abspielen ---------- */
+const flach = [];
+SCHRITTE.forEach((s, i) => s.bilder.forEach(b => flach.push({ ...b, schritt: i })));
+let pos = 0, laeuft = true, timer = null, fingerTimer = null;
+const $ = id => document.getElementById(id);
+
+SCHRITTE.forEach((s, i) => {
+  const b = document.createElement("button"); b.textContent = i + 1; b.title = s.titel; b.setAttribute("aria-label", "Schritt " + (i + 1) + ": " + s.titel);
+  b.onclick = () => { pos = flach.findIndex(f => f.schritt === i); zeigen(); };
+  $("punkte").append(b);
+});
+
+function zeigen() {
+  const f = flach[pos];
+  $("schritt").textContent = "Schritt " + (f.schritt + 1) + " von " + SCHRITTE.length + ": " + SCHRITTE[f.schritt].titel;
+  $("cap").textContent = f.cap;
+  const sc = $("screen");
+  sc.style.animation = "none"; sc.offsetHeight; sc.style.animation = "";
+  sc.innerHTML = f.scr;
+  clearTimeout(fingerTimer);
+  if (f.tap) fingerTimer = setTimeout(async () => {
+    const jetzt = sc.innerHTML;
+    await Promise.all(sc.getAnimations({ subtree: true }).filter(an => an.effect && isFinite(an.effect.getComputedTiming().endTime)).map(an => an.finished.catch(() => {})));
+    if (sc.innerHTML !== jetzt) return;
+    const ziel = sc.querySelector(".ziel") || sc.querySelector(".hl");
+    if (!ziel) return;
+    const a = sc.getBoundingClientRect(), b = ziel.getBoundingClientRect();
+    const d = document.createElement("div"); d.className = "finger" + (f.lang ? " lang" : "");
+    d.style.left = (b.left + b.width / 2 - a.left) + "px"; d.style.top = (b.top + b.height / 2 - a.top) + "px";
+    sc.append(d);
+  }, 450);
+  [...$("punkte").children].forEach((b, i) => b.classList.toggle("an", i === f.schritt));
+  clearTimeout(timer);
+  if (laeuft) timer = setTimeout(() => { pos = (pos + 1) % flach.length; zeigen(); }, f.lang ? 4200 : 3400);
+}
+$("vor").onclick = () => { pos = Math.min(pos + 1, flach.length - 1); zeigen(); };
+$("zurueck").onclick = () => { pos = Math.max(pos - 1, 0); zeigen(); };
+$("play").onclick = () => { laeuft = !laeuft; $("play").textContent = laeuft ? "⏸" : "▶︎ Play"; $("play").setAttribute("aria-label", laeuft ? "Pause" : "Abspielen"); zeigen(); };
+zeigen();
+</script>
+</body>
+</html>
