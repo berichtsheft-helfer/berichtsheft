@@ -1056,13 +1056,14 @@ if(!einst.untisSchule&&!einst.schuleGefragt){
 }
 schuleMelden();
 /* iPhone: beim ersten Öffnen fragen, ob die Video-Anleitung gezeigt werden soll.
-   Noch DEMO: erscheint nur mit ?demo=einrichtung in der Adresse. Für alle iPhones: EINRICHTUNG_FUER_ALLE = true. */
-const EINRICHTUNG_FUER_ALLE=false;
+   Kommt nur bei neuen iPhone-Nutzern (noch keine Wochen gespeichert). Zum Testen: ?demo=einrichtung in der Adresse. */
+const EINRICHTUNG_FUER_ALLE=true;
 {const demo=/[?&#]demo=einrichtung/.test(location.href);
  const iPhone=/iP(hone|ad|od)/.test(navigator.userAgent)&&!NATIV;
- if(demo||(EINRICHTUNG_FUER_ALLE&&iPhone&&!einst.iphoneEingerichtet))setTimeout(()=>{if(!$("willkommen").open)$("einrichtung").showModal()},600);
+ const hatWochen=Object.keys(localStorage).some(k=>/^bh-\d{4}-\d\d$/.test(k));
+ if(demo||(EINRICHTUNG_FUER_ALLE&&iPhone&&!einst.iphoneEingerichtet&&!hatWochen))setTimeout(()=>{if(!$("willkommen").open)$("einrichtung").showModal()},600);
  $("einrZeigen").onclick=()=>{$("einrichtung").close();location.href="anleitung.html"};
- $("einrFertig").onclick=()=>{einst.iphoneEingerichtet=true;einstSpeichern();$("einrichtung").close();$("dictStatus").textContent="Super – dann kann es losgehen. Die Anleitung findest du jederzeit unter ⚙."};
+ $("einrFertig").onclick=()=>{einst.iphoneEingerichtet=true;einstSpeichern();$("einrichtung").close();$("dictStatus").textContent="Super – dann kann es losgehen. Die Anleitung findest du jederzeit unten bei „So richtest du das ein“."};
  $("einrSpaeter").onclick=()=>$("einrichtung").close();}
 $("untisLogin").onclick=()=>{$("einst").close();window.BerichtsheftApp.untisOeffnen()};
 $("untisHolen").onclick=()=>{$("einst").close();$("dictStatus").textContent="Schulthemen werden aus Untis geholt …";window.BerichtsheftApp.themenHolen()};
